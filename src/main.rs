@@ -8,6 +8,19 @@
 //!   askctrl --usage         the Usage tab
 //!   askctrl FILE…           a new chat with these files attached (images, PDFs, text)
 
+/// A test or debug hook from the environment (`<APP>_TAB`, …): only in builds with the
+/// `testhooks` feature; release builds don't read (or contain) them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        let v = std::env::var($name);
+        #[cfg(not(feature = "testhooks"))]
+        let v: Result<String, std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
 mod data;
 mod i18n;
 mod rt;
@@ -20,7 +33,10 @@ use gtk::gio;
 /// ASKCTRL_TEST=1: a test instance with its own app id (com.vknxworks.AskCtrl.Test), keyring items
 /// and folders (askctrl-test), so it never touches the AskCtrl you use.
 pub fn is_test() -> bool {
-    std::env::var("ASKCTRL_TEST").is_ok_and(|v| v == "1")
+    if !cfg!(feature = "testhooks") {
+        return false;
+    }
+    crate::hook!("ASKCTRL_TEST").is_ok_and(|v| v == "1")
 }
 
 pub fn app_id() -> &'static str {
@@ -42,7 +58,7 @@ fn main() -> gtk::glib::ExitCode {
         if let Some(d) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&d).add_resource_path(&format!("{RES}/icons"));
         }
-        if let Some(k) = std::env::var("ASKCTRL_TEST_KEY").ok().filter(|_| is_test()) {
+        if let Some(k) = crate::hook!("ASKCTRL_TEST_KEY").ok().filter(|_| is_test()) {
             data::keys::preset_for_test(data::providers::ANTHROPIC, &k);
             data::keys::preset_for_test(data::providers::OPENAI, &k);
         }

@@ -101,7 +101,11 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let bar = tab_bar(&stack, &tabs);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
-    overlay.add_overlay(&bar);
+    // The page scrolls on under the bar, blurred (blurbar.rs, like Android's blur behind CtrlBottomBar).
+    let bar_blur = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
+    bar_blur.set_halign(gtk::Align::Center);
+    bar_blur.set_valign(gtk::Align::End);
+    overlay.add_overlay(&bar_blur);
     // "New chat", floating above the tab bar on the right (on Chats).
     let fab = widgets::cta(t("New chat"), Some("list-add-symbolic"), {
         let w = win.clone();
@@ -157,12 +161,12 @@ pub fn run_pending(win: &Window) {
 pub fn after_start(win: &Window) {
     run_pending(win);
     // For checking screens on a device: ASKCTRL_TAB=projects, ASKCTRL_PAGE=you|settings|chat/<id>|…
-    if let Ok(t) = std::env::var("ASKCTRL_TAB") {
+    if let Ok(t) = crate::hook!("ASKCTRL_TAB") {
         win.select_tab(&t);
     }
     // Several, a few seconds apart: ASKCTRL_PAGE=settings,you (ASKCTRL_PAGE_GAP milliseconds, 6000).
-    if let Ok(p) = std::env::var("ASKCTRL_PAGE") {
-        let gap: u64 = std::env::var("ASKCTRL_PAGE_GAP").ok().and_then(|s| s.parse().ok()).unwrap_or(6000);
+    if let Ok(p) = crate::hook!("ASKCTRL_PAGE") {
+        let gap: u64 = crate::hook!("ASKCTRL_PAGE_GAP").ok().and_then(|s| s.parse().ok()).unwrap_or(6000);
         for (i, target) in p.split(',').map(str::to_string).enumerate() {
             let w = win.clone();
             gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(300 + gap * i as u64), move || crate::ui::open_target(&w, &target));

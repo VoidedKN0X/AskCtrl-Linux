@@ -100,7 +100,9 @@ impl Window {
             return;
         }
         self.pop_to_root();
-        if let Some(s) = self.0.tabs.borrow().as_ref() {
+        // Not borrowed while switching: the tab's notify handlers run at once.
+        let tabs = self.0.tabs.borrow().clone();
+        if let Some(s) = tabs {
             s.set_visible_child_name(name);
         }
     }
@@ -128,7 +130,7 @@ impl Window {
     /// Builds the first screen (and the lock screen over it when the app lock is on).
     pub fn start(&self) {
         // For tests on a device: ASKCTRL_IMPORT=export.json applies a backup (as Restore does, without asking).
-        if let Some(text) = std::env::var("ASKCTRL_IMPORT").ok().and_then(|f| std::fs::read_to_string(f).ok()) {
+        if let Some(text) = crate::hook!("ASKCTRL_IMPORT").ok().and_then(|f| std::fs::read_to_string(f).ok()) {
             if let Ok(e) = crate::data::backup::parse(&text) {
                 let p = crate::data::prefs::update(|p| crate::data::backup::apply_settings(p, &e.settings));
                 if !e.projects.is_empty() {
