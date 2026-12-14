@@ -5,15 +5,19 @@
 //!
 //! The tones are worked out from one colour, as on Android: the system accent (libadwaita's, set in
 //! the phone's settings) when "Colour from wallpaper" is on and the desktop offers one, otherwise
-//! AskCtrl's own purple. Light or dark: System (Phosh's setting through libadwaita's StyleManager),
+//! AskCtrl's own warm stone. Light or dark: System (Phosh's setting through libadwaita's StyleManager),
 //! Light, Dark or Black. The palette is written as CSS variables and swapped whenever any of that
 //! changes.
 
 use std::cell::{Cell, RefCell};
 
 
-/// AskCtrl's own purple, the seed of every tone when wallpaper colours are off (CtrlColors.TonalSeed).
-const SEED: Rgb = Rgb(0xC0 as f32 / 255.0, 0x84 as f32 / 255.0, 0xFC as f32 / 255.0);
+/// AskCtrl's own warm stone (#D6D3D1), the seed of every tone when wallpaper colours are off
+/// (CtrlColors.TonalSeed). Unlike the other Ctrl apps' seeds it is nearly grey, so its tones keep
+/// only a hint of its warm hue ([STONE_CHROMA]): a calm, paper-like look for reading long answers.
+const SEED: Rgb = Rgb(0xD6 as f32 / 255.0, 0xD3 as f32 / 255.0, 0xD1 as f32 / 255.0);
+/// How much of the usual Ctrl Tonal saturation AskCtrl's own tones keep.
+const STONE_CHROMA: f32 = 0.22;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rgb(pub f32, pub f32, pub f32);
@@ -23,7 +27,7 @@ fn byte(v: f32) -> u8 {
 }
 
 impl Rgb {
-    fn hex(self) -> String {
+    pub fn hex(self) -> String {
         format!("#{:02X}{:02X}{:02X}", byte(self.0), byte(self.1), byte(self.2))
     }
     fn rgba(self, a: f32) -> String {
@@ -91,7 +95,13 @@ pub struct Tonal {
 impl Tonal {
     /// Worked out from one colour: hue kept, tones set per role (Tonal.fromSeed).
     pub fn from_seed(seed: Rgb, dark: bool) -> Tonal {
+        Self::from_seed_chroma(seed, dark, 1.0)
+    }
+
+    /// [from_seed] with every saturation scaled by `k` (AskCtrl's stone keeps only a hint of hue).
+    pub fn from_seed_chroma(seed: Rgb, dark: bool, k: f32) -> Tonal {
         let h = hue(seed);
+        let hsl = |h: f32, s: f32, l: f32| hsl(h, s * k, l);
         if dark {
             Tonal {
                 background: hsl(h, 0.18, 0.055),
@@ -160,24 +170,13 @@ pub fn palette() -> Palette {
     CURRENT.with(|c| c.get()).unwrap_or(Palette { dark: true, accent: SEED, accent_text: SEED, ring_track: rgb(0x16171B) })
 }
 
-/// Draws [w] again whenever the palette changes (it reads [palette] in its draw function).
-pub fn redraw_on_change(w: &impl gtk::prelude::IsA<gtk::Widget>) {
-    use gtk::prelude::*;
-    DRAWN.with(|d| {
-        let mut d = d.borrow_mut();
-        d.retain(|x| x.upgrade().is_some());
-        d.push(w.upcast_ref::<gtk::Widget>().downgrade());
-    });
-}
-
-
 /// The CSS variables of the current look: CtrlColors.BaseDark / BaseLight with the tones put in by
 /// `withTonal` (background, cards, raised tiles, dividers, muted text, accent text, control edges).
 fn css(dark: bool, black: bool) -> (String, Palette) {
     let (seed, from_system) = seed();
     let (_, reduce) = OPTIONS.with(|o| o.get());
-    let t = Tonal::from_seed(seed, dark);
-    // The fill accent (PulseAccent.fill): AskCtrl's purple, or the wallpaper's (Material You's dark
+    let t = if from_system { Tonal::from_seed(seed, dark) } else { Tonal::from_seed_chroma(seed, dark, STONE_CHROMA) };
+    // The fill accent (PulseAccent.fill): AskCtrl's warm stone, or the wallpaper's (Material You's dark
     // primary, tone 80), in light mode too; black on it.
     let accent = if from_system { Tonal::from_seed(seed, true).primary } else { SEED };
     let bg = if black && dark { Rgb(0.0, 0.0, 0.0) } else { t.background };
@@ -329,14 +328,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn purple_tones() {
-        let d = Tonal::from_seed(SEED, true);
-        assert_eq!(hue(SEED).round(), 270.0);
-        // Deep, close to black, in the purple's hue.
-        assert!(d.background.2 < 0.1 && d.background.2 > d.background.1);
-        let l = Tonal::from_seed(SEED, false);
+    fn stone_tones() {
+        let d = Tonal::from_seed_chroma(SEED, true, STONE_CHROMA);
+        assert_eq!(hue(SEED).round(), 24.0);
+        // Deep and nearly neutral, with a warm (red over blue) hint.
+        assert!(d.background.0 < 0.1 && d.background.0 > d.background.2);
+        assert!(d.background.0 - d.background.2 < 0.02);
+        let l = Tonal::from_seed_chroma(SEED, false, STONE_CHROMA);
         assert!(l.background.0 > 0.95);
         assert_eq!(l.on_primary.hex(), "#FFFFFF");
-        assert_eq!(SEED.hex(), "#C084FC");
+        assert_eq!(SEED.hex(), "#D6D3D1");
     }
 }

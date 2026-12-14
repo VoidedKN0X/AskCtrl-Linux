@@ -104,6 +104,10 @@ fn all_providers_against_the_mock() {
     assert!(ev.contains(&Ev::Searching("askctrl mock".into())));
     let o = done(&ev);
     assert_eq!((o.usage.input, o.usage.cache_read, o.usage.searches), (40, 10, 1));
+    // An unverified organisation gets no reasoning summary: asked again without one.
+    let ev = run(&openai, &p, &[user("unverified")]);
+    assert!(text(&ev).contains("unverified"), "{ev:?}");
+    assert!(!ev.iter().any(|e| matches!(e, Ev::Thinking(_))));
     let ev = run(&openai, &p, &[user("fail 429")]);
     assert!(matches!(ev.last(), Some(Ev::Error(e)) if e.status == 429));
 

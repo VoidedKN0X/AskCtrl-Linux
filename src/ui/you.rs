@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! You, opened from the profile button: your places and source at a glance, settings, where the data
-//! comes from, and about.
+//! You, opened from the profile button: your chats and providers at a glance, settings, where your
+//! words go, and about.
 
 use adw::prelude::*;
 
-use crate::data::{places, prefs};
+use crate::data::{providers, store};
 use crate::i18n::{f, p, t};
 use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
@@ -17,41 +17,44 @@ const LICENCE_URL: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
 pub fn open(win: &Window) {
     let body = widgets::column();
     let header = gtk::Box::builder().spacing(16).margin_start(20).margin_end(20).margin_top(10).margin_bottom(12).build();
-    let badge = gtk::Image::builder().icon_name("weather-few-clouds-symbolic").pixel_size(32).css_classes(["icon-tile"]).build();
+    let badge = gtk::Image::builder().icon_name("askctrl-sparkle-symbolic").pixel_size(32).css_classes(["icon-tile"]).build();
     badge.set_size_request(68, 68);
     header.append(&badge);
     let names = gtk::Box::new(gtk::Orientation::Vertical, 4);
     names.set_valign(gtk::Align::Center);
     names.append(&gtk::Label::builder().label("AskCtrl").xalign(0.0).css_classes(["title-2"]).build());
-    let count = gtk::Label::builder().xalign(0.0).css_classes(["mono", "dim-label"]).build();
+    let count = gtk::Label::builder().xalign(0.0).wrap(true).css_classes(["dim-label"]).build();
     names.append(&count);
     header.append(&names);
     body.append(&header);
     let fill_count = {
         let count = count.clone();
         move || {
-            let n = places::get().places.len() as i64;
-            count.set_label(&format!("{} · {}", p("{n} place", "{n} places", n, &[]), crate::ui::home::source_name(&prefs::load().source)));
+            let chats = store::chats().len() as i64;
+            let projects = store::projects().len() as i64;
+            count.set_label(&format!("{} · {}", p("{n} chat", "{n} chats", chats, &[]), p("{n} project", "{n} projects", projects, &[])));
         }
     };
     fill_count();
-    places::watch(&count, fill_count);
+    let fc = fill_count.clone();
+    store::watch(&count, move |_| fc());
 
     let g = Group::new(Some(t("App")));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Settings"), None, Some("emblem-system-symbolic"), move || crate::ui::settings::open(&w)));
     let w = win.clone();
-    g.add(&widgets::nav_row(t("Places"), Some(t("Add, rename, reorder")), Some("mark-location-symbolic"), move || {
-        w.select_tab("places");
-    }));
+    let ready: Vec<String> = providers::all().iter().filter(|x| providers::ready(&x.id)).map(|x| x.name.clone()).collect();
+    g.add(&widgets::nav_row(t("Providers and API keys"), Some(&if ready.is_empty() { t("None set up yet").to_string() } else { ready.join(", ") }), Some("dialog-password-symbolic"), move || crate::ui::providers::open(&w)));
+    let w = win.clone();
+    g.add(&widgets::nav_row(t("About you"), Some(t("Custom instructions for every chat")), Some("askctrl-person-symbolic"), move || crate::ui::settings::open_about_you(&w)));
+    let w = win.clone();
+    g.add(&widgets::nav_row(t("Usage"), Some(t("Tokens and estimated cost")), Some("askctrl-chart-symbolic"), move || w.select_tab("usage")));
     body.append(&g.root);
 
-    let g = Group::new(Some(t("Where the weather comes from"))).with_footer(t("No account, no key, no tracking: AskCtrl talks to these public services directly and sends them only the places you look at."));
+    let g = Group::new(Some(t("Where your words go"))).with_footer(t("No account with us, no tracking: AskCtrl sends a chat only to the provider of its model, with your key. Anthropic and OpenAI keep API data under their own API terms (not used for training by default). Chats are stored on this phone, encrypted."));
     for (title, sub, url) in [
-        ("Open-Meteo", t("Forecasts, the next 2 hours, air quality and pollen, place search. CC BY 4.0"), "https://open-meteo.com/"),
-        ("MET Norway", t("Forecasts when you pick it as the source. CC BY 4.0"), "https://api.met.no/"),
-        ("MeteoAlarm", t("Official warnings of Europe's weather services, the KMI/IRM's for Belgium"), "https://meteoalarm.org/"),
-        ("GISCO (Eurostat)", t("Which region a place is in, to match warnings"), "https://gisco-services.ec.europa.eu/"),
+        ("Anthropic", t("Claude models, through the Claude API"), "https://www.anthropic.com/legal/privacy"),
+        ("OpenAI", t("GPT models, through the OpenAI API"), "https://openai.com/policies/privacy-policy/"),
     ] {
         let w = win.clone();
         g.add(&widgets::nav_row(title, Some(sub), Some("web-browser-symbolic"), move || widgets::open_url(&w, url)));

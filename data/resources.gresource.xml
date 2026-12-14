@@ -2,5 +2,11 @@
 <gresources>
   <gresource prefix="/com/vknxworks/AskCtrl">
     <file>style.css</file>
+    <file alias="icons/scalable/actions/askctrl-chart-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/askctrl-chart-symbolic.svg</file>
+    <file alias="icons/scalable/actions/askctrl-chat-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/askctrl-chat-symbolic.svg</file>
+    <file alias="icons/scalable/actions/askctrl-globe-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/askctrl-globe-symbolic.svg</file>
+    <file alias="icons/scalable/actions/askctrl-person-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/askctrl-person-symbolic.svg</file>
+    <file alias="icons/scalable/actions/askctrl-send-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/askctrl-send-symbolic.svg</file>
+    <file alias="icons/scalable/actions/askctrl-sparkle-symbolic.svg" preprocess="xml-stripblanks">icons/scalable/actions/askctrl-sparkle-symbolic.svg</file>
   </gresource>
 </gresources>

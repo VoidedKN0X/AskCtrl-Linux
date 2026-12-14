@@ -39,15 +39,10 @@ impl Window {
             .height_request(294)
             .content(&toasts)
             .build();
-        // With the background check on, closing the window keeps AskCtrl running without it.
-        win.connect_close_request(|w| {
+        win.connect_close_request(|_| {
             crate::ui::lock::on_background();
-            if crate::notify::keeps_running() {
-                w.set_visible(false);
-                gtk::glib::Propagation::Stop
-            } else {
-                gtk::glib::Propagation::Proceed
-            }
+            crate::ui::chat::save_drafts();
+            gtk::glib::Propagation::Proceed
         });
         win.connect_is_active_notify(|w| {
             if w.is_active() {
@@ -56,6 +51,8 @@ impl Window {
                 crate::ui::lock::on_background();
             }
         });
+        // A chat page that's closed is let go.
+        nav.connect_popped(|_, page| crate::ui::chat::forget(page));
         let this = Self(Rc::new(Inner { win, nav, toasts, tabs: RefCell::new(None), root: RefCell::new(String::new()) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
@@ -97,7 +94,7 @@ impl Window {
     pub fn is_home(&self) -> bool {
         *self.0.root.borrow() == "home"
     }
-    /// Shows a main tab ("today", "hourly", "daily", "places"), closing pushed screens.
+    /// Shows a main tab ("chats", "projects", "usage"), closing pushed screens.
     pub fn select_tab(&self, name: &str) {
         if !self.is_home() {
             return;
@@ -133,8 +130,10 @@ impl Window {
         // For tests on a device: ASKCTRL_IMPORT=export.json applies a backup (as Restore does, without asking).
         if let Some(text) = std::env::var("ASKCTRL_IMPORT").ok().and_then(|f| std::fs::read_to_string(f).ok()) {
             if let Ok(e) = crate::data::backup::parse(&text) {
-                crate::data::places::update(|d| crate::data::backup::apply_places(d, &e));
                 let p = crate::data::prefs::update(|p| crate::data::backup::apply_settings(p, &e.settings));
+                if !e.projects.is_empty() {
+                    crate::data::store::replace_projects(e.projects.clone());
+                }
                 crate::theme::apply(&p.theme);
                 crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
             }

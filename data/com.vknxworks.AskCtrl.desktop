@@ -1,0 +1,41 @@
+[Desktop Entry]
+Type=Application
+Name=AskCtrl
+GenericName=AI chat
+GenericName[nl]=AI-chat
+GenericName[fr]=Chat IA
+GenericName[de]=KI-Chat
+Comment=Chat with Claude, OpenAI or your own models, with your API keys
+Comment[nl]=Chat met Claude, OpenAI of je eigen modellen, met je API-sleutels
+Comment[fr]=Discutez avec Claude, OpenAI ou vos propres modèles, avec vos clés API
+Comment[de]=Chatte mit Claude, OpenAI oder deinen eigenen Modellen, mit deinen API-Schlüsseln
+Exec=askctrl %F
+Icon=com.vknxworks.AskCtrl
+Terminal=false
+Categories=Utility;Office;GTK;
+Keywords=AI;Claude;Anthropic;ChatGPT;OpenAI;GPT;LLM;chat;assistant;Ollama;OpenRouter;
+MimeType=image/png;image/jpeg;image/webp;image/gif;application/pdf;text/plain;text/markdown;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=new;projects;usage;
+
+[Desktop Action new]
+Name=New chat
+Name[nl]=Nieuwe chat
+Name[fr]=Nouvelle discussion
+Name[de]=Neuer Chat
+Exec=askctrl --new
+
+[Desktop Action projects]
+Name=Projects
+Name[nl]=Projecten
+Name[fr]=Projets
+Name[de]=Projekte
+Exec=askctrl --projects
+
+[Desktop Action usage]
+Name=Usage
+Name[nl]=Verbruik
+Name[fr]=Utilisation
+Name[de]=Verbrauch
+Exec=askctrl --usage

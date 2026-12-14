@@ -194,7 +194,7 @@ pub fn choice_row<T: Clone + PartialEq + 'static>(win: &Window, title: &str, ico
 
 /// A bottom sheet / dialog listing `options`; the chosen one goes to `on` (ChoiceSheet).
 pub fn choose<T: Clone + PartialEq + 'static>(win: &Window, title: &str, body: Option<&str>, options: Vec<(T, String)>, selected: Option<T>, on: impl Fn(T) + 'static) {
-    let d = adw::Dialog::builder().title(title).content_width(420).build();
+    let d = adw::Dialog::builder().title(title).content_width(360).build();
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     let on = Rc::new(on);
     let mut group: Option<gtk::CheckButton> = None;
@@ -286,17 +286,6 @@ pub fn empty_with_button(icon: &str, title: &str, body: Option<&str>, button: &s
     s
 }
 
-pub fn loading() -> gtk::Widget {
-    let s = adw::Spinner::new();
-    s.set_size_request(40, 40);
-    s.set_halign(gtk::Align::Center);
-    s.set_valign(gtk::Align::Center);
-    s.set_vexpand(true);
-    s.set_margin_top(40);
-    s.set_margin_bottom(40);
-    s.upcast()
-}
-
 // ---------------------------------------------------------------- small pieces
 
 /// A wrapped body text label.
@@ -355,23 +344,7 @@ pub fn open_url(win: &Window, url: &str) {
     launcher.launch(Some(win.widget()), gtk::gio::Cancellable::NONE, |_| {});
 }
 
-// ---------------------------------------------------------------- AskCtrl pieces
-
-/// A small accent text button ("Hourly charts ›") at the end of a card.
-pub fn link_button(label: &str, on: impl Fn() + 'static) -> gtk::Button {
-    let b = gtk::Button::builder().css_classes(["flat", "link-label"]).halign(gtk::Align::Start).build();
-    let inner = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-    inner.append(&gtk::Label::builder().label(label).build());
-    inner.append(&gtk::Image::from_icon_name("go-next-symbolic"));
-    b.set_child(Some(&inner));
-    b.connect_clicked(move |_| on());
-    b
-}
-
-/// A thin divider line across a card's content.
-pub fn divider_plain() -> gtk::Box {
-    gtk::Box::builder().css_classes(["divider"]).margin_top(4).margin_bottom(4).build()
-}
+// ---------------------------------------------------------------- more pieces
 
 /// Removes every child of a box.
 pub fn clear(b: &gtk::Box) {
@@ -384,18 +357,6 @@ pub fn clear(b: &gtk::Box) {
 pub fn row_button(child: &impl IsA<gtk::Widget>, on: impl Fn() + 'static) -> gtk::Button {
     let b = gtk::Button::builder().child(child).css_classes(["flat", "row-button"]).hexpand(true).build();
     b.connect_clicked(move |_| on());
-    b
-}
-
-/// A rounded Ctrl card (surface fill, hairline border) holding `child`.
-pub fn card(child: &impl IsA<gtk::Widget>, padded: bool) -> gtk::Box {
-    let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    b.add_css_class("ctrl-card");
-    if padded {
-        b.add_css_class("pad");
-    }
-    b.set_overflow(gtk::Overflow::Hidden);
-    b.append(child);
     b
 }
 
@@ -422,12 +383,12 @@ pub fn secondary(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 's
 pub fn every(owner: &impl IsA<gtk::Widget>, every: u32, tick: impl Fn() + 'static) {
     let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
     let tick = Rc::new(tick);
-    let last = Rc::new(std::cell::Cell::new(crate::time::now()));
+    let last = Rc::new(std::cell::Cell::new(crate::data::store::now()));
     {
         let (tick, last) = (tick.clone(), last.clone());
         owner.upcast_ref::<gtk::Widget>().connect_map(move |_| {
-            if crate::time::now() - last.get() >= every as i64 {
-                last.set(crate::time::now());
+            if crate::data::store::now() - last.get() >= every as i64 {
+                last.set(crate::data::store::now());
                 tick();
             }
         });
@@ -436,7 +397,7 @@ pub fn every(owner: &impl IsA<gtk::Widget>, every: u32, tick: impl Fn() + 'stati
         let Some(w) = weak.upgrade() else { return glib::ControlFlow::Break };
         let visible = w.is_mapped() && w.root().and_downcast::<gtk::Window>().is_some_and(|r| r.is_visible());
         if visible && !crate::data::lock::enabled_and_locked() {
-            last.set(crate::time::now());
+            last.set(crate::data::store::now());
             tick();
         }
         glib::ControlFlow::Continue

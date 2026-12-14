@@ -738,6 +738,9 @@ fn net_error(e: &reqwest::Error) -> ApiError {
 /// search) is continued by itself, up to 4 times. Ends with exactly one Done or Error.
 pub async fn stream(ep: &Endpoint, p: &Params, turns: &[Turn], send: &(dyn Fn(Ev) + Send + Sync)) {
     let mut turns = turns.to_vec();
+    let mut p = p.clone();
+    let p = &mut p;
+    let mut retried_summary = false;
     let mut total = Outcome::default();
     let mut raw_all: Vec<Value> = vec![];
     for round in 0..5 {
@@ -757,7 +760,14 @@ pub async fn stream(ep: &Endpoint, p: &Params, turns: &[Turn], send: &(dyn Fn(Ev
         let status = resp.status().as_u16();
         if !(200..300).contains(&status) {
             let text = resp.text().await.unwrap_or_default();
-            return send(Ev::Error(parse_error(status, &text)));
+            let err = parse_error(status, &text);
+            // OpenAI only gives reasoning summaries to verified organisations: ask again without one.
+            if ep.kind == Kind::OpenAI && status == 400 && p.show_thinking && !retried_summary && (err.message.contains("summary") || err.message.contains("verif")) {
+                retried_summary = true;
+                p.show_thinking = false;
+                continue;
+            }
+            return send(Ev::Error(err));
         }
         let mut parser = match ep.kind {
             Kind::Anthropic => Parser::A(AnthropicStream::new()),

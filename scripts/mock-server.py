@@ -15,6 +15,7 @@ What the last user message says steers the answer:
   "overload"                            an `error` event in the middle of the stream
   "slow"                                streams slowly (to try Stop)
   "search"                              Claude: a web search with a result and a citation; pause_turn once
+  "unverified"                          OpenAI: refuses reasoning summaries (an unverified organisation)
   "markdown"                            a long answer with every kind of Markdown, code, a table and maths
 Anything else: a short answer that repeats the question and counts the attachments.
 """
@@ -166,8 +167,10 @@ class H(BaseHTTPRequestHandler):
                     t = {401: "authentication_error", 429: "rate_limit_error", 529: "overloaded_error"}[code]
                     return self.send_json(code, {"type": "error", "error": {"type": t, "message": f"mock {t}"}})
                 return self.send_json(code, {"error": {"message": f"mock error {code}", "type": "invalid_request_error", "code": None}})
+        if kind == "responses" and "unverified" in low and body.get("reasoning", {}).get("summary"):
+            return self.send_json(400, {"error": {"message": "Your organization must be verified to generate reasoning summaries.", "type": "invalid_request_error", "param": "reasoning.summary", "code": "unsupported_value"}})
         model = body.get("model", "mock")
-        delay = 0.5 if "slow" in low else None
+        delay = 1.2 if "slow" in low else None
         answer = answer_for(text, files, model)
         if kind == "anthropic":
             self.anthropic(body, answer, low, model, delay)

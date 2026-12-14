@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Keys kept in the keyring (gnome-keyring through org.freedesktop.secrets): the app lock's pepper
-//! and fingerprint keys. Items carry the app id, so a test instance (ASKCTRL_TEST=1) has its own.
-//! Each is 32 random bytes, made the first time and never replaced.
+//! Secrets kept in the keyring (gnome-keyring through org.freedesktop.secrets), never in a file:
+//! the providers' API keys, the key that seals your chats on disk, and the app lock's pepper and
+//! fingerprint keys. Items carry the app id, so a test instance (ASKCTRL_TEST=1) has its own.
+//! The 32-byte keys are random, made the first time and never replaced. Nothing here logs.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -14,6 +15,65 @@ static CACHE: Mutex<Option<HashMap<&'static str, [u8; 32]>>> = Mutex::new(None);
 
 pub const LOCK_PEPPER: &str = "lock-pepper";
 pub const LOCK_BIOMETRIC: &str = "lock-biometric";
+/// Seals the chats, projects and attachments on disk (AES-256-GCM).
+pub const HISTORY: &str = "history";
+
+static SECRETS: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
+
+fn secret_attrs(name: &str) -> HashMap<&str, &str> {
+    HashMap::from([("application", crate::app_id()), ("kind", "api-key"), ("provider", name)])
+}
+
+/// The API key of provider `name` (cached after the first look).
+pub fn secret(name: &str) -> Option<String> {
+    if let Some(v) = SECRETS.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(name).cloned())) {
+        return v;
+    }
+    let n = name.to_string();
+    let v = block(async move {
+        let kr = keyring().await?;
+        let items = kr.search_items(&secret_attrs(&n)).await.ok()?;
+        let s = items.first()?.secret().await.ok()?;
+        String::from_utf8(s.to_vec()).ok().filter(|s| !s.is_empty())
+    });
+    if let Ok(mut c) = SECRETS.lock() {
+        c.get_or_insert_with(HashMap::new).insert(name.to_string(), v.clone());
+    }
+    v
+}
+
+/// Stores (or with an empty value removes) the API key of provider `name`. False when the keyring
+/// can't be used.
+pub fn set_secret(name: &str, value: &str) -> bool {
+    let (n, v) = (name.to_string(), value.trim().to_string());
+    let ok = block(async move {
+        let Some(kr) = keyring().await else { return false };
+        if v.is_empty() {
+            return kr.delete(&secret_attrs(&n)).await.is_ok();
+        }
+        kr.create_item(&format!("AskCtrl API key ({n})"), &secret_attrs(&n), v.into_bytes(), true).await.is_ok()
+    });
+    if ok {
+        if let Ok(mut c) = SECRETS.lock() {
+            c.get_or_insert_with(HashMap::new).insert(name.to_string(), Some(value.trim().to_string()).filter(|s| !s.is_empty()));
+        }
+    }
+    ok
+}
+
+/// Test instances only (ASKCTRL_TEST=1 with ASKCTRL_TEST_KEY): a key for `name` kept in memory,
+/// never in the keyring, for talking to the local mock server.
+pub fn preset_for_test(name: &str, value: &str) {
+    if crate::is_test() {
+        if let Ok(mut c) = SECRETS.lock() {
+            c.get_or_insert_with(HashMap::new).insert(name.to_string(), Some(value.to_string()));
+        }
+    }
+}
+
+pub fn has_secret(name: &str) -> bool {
+    secret(name).is_some()
+}
 
 fn attrs(kind: &str) -> HashMap<&str, &str> {
     HashMap::from([("application", crate::app_id()), ("kind", kind)])

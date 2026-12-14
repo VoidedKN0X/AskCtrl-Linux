@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build AskCtrl for the phone here, then install it into the phone user's ~/.local
 # (no root needed): binary, app-grid entry and icon. A running AskCtrl keeps going on the old
-# binary until it's closed (or, with the background check on, until the next login).
+# binary until it's closed.
 #   PHONE=user@172.16.42.1 scripts/install-phone.sh      (PROFILE=phonetest for a quicker build)
 set -eu
 cd "$(dirname "$0")/.."

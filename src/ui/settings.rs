@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Settings: where the weather comes from, units, what's shown, location, notifications and the
-//! background check, backup and restore, appearance, and privacy and security (the app lock).
+//! Settings: providers and keys, new chats, how answers are asked for (length, temperature,
+//! thinking, caching), custom instructions, prices, typing, chats on this phone, backup and
+//! restore, appearance, and privacy and security (the app lock).
 
 use adw::prelude::*;
 
-use crate::data::{backup, lock, places, prefs};
+use crate::data::prefs::{self, Price};
+use crate::data::{backup, lock, providers, store};
 use crate::i18n::{f, t};
 use crate::rt;
 use crate::ui::lock::Request;
 use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
-use crate::units;
 
 pub fn open(win: &Window) {
     let body = widgets::column();
     let (page, _) = widgets::page(t("Settings"), &widgets::scroll(&body));
     fill(win, &body);
     let (w, b) = (win.clone(), body.clone());
-    // Coming back from the PIN screens: show the current state.
+    // Coming back from the PIN screens and the providers: show the current state.
     page.connect_showing(move |_| fill(&w, &b));
     win.push(&page);
 }
@@ -27,142 +28,124 @@ fn refill(win: &Window, body: &gtk::Box) {
     gtk::glib::idle_add_local_once(move || fill(&w, &b));
 }
 
-fn unit_options(list: &[(&'static str, &'static str)]) -> Vec<(String, String)> {
-    list.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect()
-}
-
 fn fill(win: &Window, body: &gtk::Box) {
     widgets::clear(body);
     let p = prefs::load();
 
-    // Source.
-    let g = Group::new(Some(t("Weather source"))).with_footer(t("Open-Meteo picks the best weather model for each place (in Belgium the KMI/IRM's own ALARO model among others) and has 16 days, the next 2 hours and every detail. MET Norway, the Norwegian weather service, has about 10 days. The KMI/IRM has no public forecast service of its own; its warnings come through MeteoAlarm."));
+    let g = Group::new(Some(t("Providers")));
+    let ready: Vec<String> = providers::all().iter().filter(|x| providers::ready(&x.id)).map(|x| x.name.clone()).collect();
     let w = win.clone();
-    g.add(&widgets::choice_row(win, t("Forecast from"), Some("weather-few-clouds-symbolic"), vec![("open-meteo".to_string(), "Open-Meteo".to_string()), ("met".into(), "MET Norway".into())], p.source.clone(), move |v| {
-        prefs::update(|p| p.source = v.clone());
-        crate::ui::home::refresh_selected(&w, true);
-    }));
+    g.add(&widgets::nav_row(t("Providers and API keys"), Some(&if ready.is_empty() { t("None set up yet").to_string() } else { ready.join(", ") }), Some("dialog-password-symbolic"), move || crate::ui::providers::open(&w)));
     body.append(&g.root);
 
-    // Units.
-    let g = Group::new(Some(t("Units")));
-    g.add(&widgets::choice_row(win, t("Temperature"), Some("sky-thermometer-symbolic"), unit_options(&units::TEMP), p.temp_unit.clone(), |v| {
-        prefs::update(|p| p.temp_unit = v.clone());
-    }));
-    let mut winds = unit_options(&units::WIND);
-    if let Some(b) = winds.iter_mut().find(|(k, _)| k == "bft") {
-        b.1 = t("Beaufort").into();
-    }
-    g.add(&widgets::choice_row(win, t("Wind speed"), Some("weather-windy-symbolic"), winds, p.wind_unit.clone(), |v| {
-        prefs::update(|p| p.wind_unit = v.clone());
-    }));
-    g.add(&widgets::choice_row(win, t("Precipitation"), Some("weather-showers-symbolic"), unit_options(&units::PRECIP), p.precip_unit.clone(), |v| {
-        prefs::update(|p| p.precip_unit = v.clone());
-    }));
-    g.add(&widgets::choice_row(win, t("Pressure"), Some("sky-gauge-symbolic"), unit_options(&units::PRESSURE), p.pressure_unit.clone(), |v| {
-        prefs::update(|p| p.pressure_unit = v.clone());
-    }));
-    g.add(&widgets::choice_row(win, t("Distance"), Some("view-reveal-symbolic"), unit_options(&units::DISTANCE), p.distance_unit.clone(), |v| {
-        prefs::update(|p| p.distance_unit = v.clone());
-    }));
-    g.add(&widgets::choice_row(win, t("Time"), Some("preferences-system-time-symbolic"), vec![("system".to_string(), t("Like the phone").to_string()), ("24".into(), t("24 hours").into()), ("12".into(), t("12 hours").into())], p.clock.clone(), |v| {
-        prefs::update(|p| p.clock = v.clone());
-    }));
-    body.append(&g.root);
-
-    // What's shown.
-    let g = Group::new(Some(t("Show"))).with_footer(t("Air quality and pollen come from Open-Meteo (CAMS); warnings from MeteoAlarm, for Europe. Each is one more request per refresh."));
-    g.add(&widgets::switch_row(t("Animated backgrounds"), Some(t("A moving sky behind the current weather. Off: a still picture, less battery")), Some("weather-few-clouds-symbolic"), p.animations, |v| {
-        prefs::update(|p| p.animations = v);
-    }));
-    g.add(&widgets::switch_row(t("Air quality and pollen"), None, Some("sky-air-symbolic"), p.air_quality, |v| {
-        prefs::update(|p| p.air_quality = v);
-    }));
-    g.add(&widgets::switch_row(t("Weather warnings"), None, Some("weather-severe-alert-symbolic"), p.alerts_shown, |v| {
-        prefs::update(|p| p.alerts_shown = v);
-    }));
-    body.append(&g.root);
-
-    // Location.
-    let g = Group::new(Some(t("Location"))).with_footer(t("Your position is only read when \"Current location\" is refreshed, rounded to about 100 m, and only sent to the weather services."));
+    // New chats.
+    let g = Group::new(Some(t("New chats")));
     let w = win.clone();
-    let b = body.clone();
-    g.add(&widgets::switch_row(t("Current location"), Some(t("Weather where you are, from the phone's location service")), Some("sky-near-me-symbolic"), p.use_location, move |on| {
-        if on == prefs::load().use_location {
-            return;
-        }
-        let (w2, b2) = (w.clone(), b.clone());
-        crate::ui::places::set_location(&w, on, move |_| refill(&w2, &b2));
+    let (b, w2) = (body.clone(), win.clone());
+    g.add(&widgets::nav_row(t("Default model"), Some(&format!("{} · {}", askcore::models::display_name(&p.default_model), providers::name(&p.default_provider))), Some("askctrl-sparkle-symbolic"), move || {
+        let (b, w2) = (b.clone(), w2.clone());
+        let p = prefs::load();
+        crate::ui::chat::model_picker(&w, &p.default_provider, &p.default_model, move |prov, model| {
+            prefs::update(|p| {
+                p.default_provider = prov.clone();
+                p.default_model = model.clone();
+            });
+            refill(&w2, &b);
+        });
+    }));
+    g.add(&widgets::switch_row(t("Search the web"), Some(t("New chats start with web search on (Claude and OpenAI; you can turn it off per chat)")), Some("askctrl-globe-symbolic"), p.web_search, |v| {
+        prefs::update(|p| p.web_search = v);
     }));
     body.append(&g.root);
 
-    // Notifications and the background check.
-    let g = Group::new(Some(t("Notifications"))).with_footer(t("AskCtrl then starts when you log in and keeps running without a window. It only wakes up when a check is due (and after the phone wakes from sleep), so it uses very little battery. Phosh has no home-screen widgets: the current weather notification is the nearest thing, and it shows on the lock screen."));
-    let (w, b) = (win.clone(), body.clone());
-    g.add(&widgets::switch_row(t("Check in the background"), Some(t("Needed for every notification below")), Some("view-refresh-symbolic"), p.background, move |v| {
-        prefs::update(|p| p.background = v);
-        crate::notify::apply();
-        refill(&w, &b);
+    // Answers.
+    let g = Group::new(Some(t("Answers"))).with_footer(t("Claude's current models take no temperature; it's sent to OpenAI and your own servers only. Thinking effort trades depth for time and cost; \"Model default\" lets the model decide."));
+    let lengths: Vec<(u32, String)> = [1024u32, 2048, 4096, 8000, 16000, 32000, 64000, 128000].iter().map(|n| (*n, f("{n} tokens", &[("n", &askcore::models::tokens(*n as u64))]))).collect();
+    g.add(&widgets::choice_row(win, t("Maximum length"), Some("format-justify-left-symbolic"), lengths, p.max_tokens, |v| {
+        prefs::update(|p| p.max_tokens = v);
     }));
-    if p.background {
-        let intervals: Vec<(u32, String)> = crate::notify::INTERVALS.iter().map(|m| (*m, if *m < 60 { f("Every {n} minutes", &[("n", m)]) } else { crate::i18n::p("Every hour", "Every {n} hours", (*m / 60) as i64, &[]) })).collect();
-        g.add(&widgets::choice_row(win, t("How often"), Some("preferences-system-time-symbolic"), intervals, p.refresh_minutes, |v| {
-            prefs::update(|p| p.refresh_minutes = v);
-            crate::notify::apply();
-        }));
-        let ps = places::get();
-        if !ps.places.is_empty() {
-            let mut opts: Vec<(String, String)> = vec![(String::new(), t("The first place").to_string())];
-            opts.extend(ps.places.iter().map(|x| (x.id.clone(), x.title())));
-            let cur = if ps.places.iter().any(|x| x.id == p.notify_place) { p.notify_place.clone() } else { String::new() };
-            g.add(&widgets::choice_row(win, t("Place"), Some("mark-location-symbolic"), opts, cur, |v| {
-                prefs::update(|p| p.notify_place = v.clone());
-            }));
-        }
-        g.add(&widgets::switch_row(t("Weather warnings"), Some(t("When a new warning comes in for the place")), Some("weather-severe-alert-symbolic"), p.notify_alerts, |v| {
-            prefs::update(|p| p.notify_alerts = v);
-        }));
-        if p.notify_alerts {
-            g.add(&widgets::choice_row(win, t("Warnings from"), Some("dialog-warning-symbolic"), vec![(2u8, t("Yellow up").to_string()), (3, t("Orange up").into()), (4, t("Red only").into())], p.notify_alert_level, |v| {
-                prefs::update(|p| p.notify_alert_level = v);
-            }));
-        }
-        g.add(&widgets::switch_row(t("Rain soon"), Some(t("When rain is about to start in the next 2 hours")), Some("weather-showers-symbolic"), p.notify_rain, |v| {
-            prefs::update(|p| p.notify_rain = v);
-        }));
-        g.add(&widgets::switch_row(t("Current weather"), Some(t("One quiet notification that always shows the weather now, also on the lock screen")), Some("weather-few-clouds-symbolic"), p.notify_current, |v| {
-            prefs::update(|p| p.notify_current = v);
-            crate::notify::apply();
-            if v {
-                crate::notify::check(false);
-            }
-        }));
-        let (w, b) = (win.clone(), body.clone());
-        g.add(&widgets::switch_row(t("Morning forecast"), Some(t("The day's forecast every morning")), Some("x-office-calendar-symbolic"), p.notify_daily, move |v| {
-            prefs::update(|p| p.notify_daily = v);
-            crate::notify::apply();
+    let temps: Vec<(i32, String)> = vec![(-1, t("Model default").to_string()), (0, "0".into()), (3, "0.3".into()), (7, "0.7".into()), (10, "1.0".into()), (13, "1.3".into())];
+    let cur = p.temperature.map(|x| (x * 10.0).round() as i32).unwrap_or(-1);
+    g.add(&widgets::choice_row(win, t("Temperature"), Some("weather-clear-symbolic"), temps, cur, |v| {
+        prefs::update(|p| p.temperature = if v < 0 { None } else { Some(v as f64 / 10.0) });
+    }));
+    let efforts = vec![
+        (String::new(), t("Model default").to_string()),
+        ("low".into(), t("Low (quick, cheapest)").into()),
+        ("medium".into(), t("Medium").into()),
+        ("high".into(), t("High").into()),
+        ("xhigh".into(), t("Extra high").into()),
+        ("max".into(), t("Maximum (slowest, most thorough)").into()),
+    ];
+    g.add(&widgets::choice_row(win, t("Thinking effort"), Some("askctrl-sparkle-symbolic"), efforts, p.effort.clone(), |v| {
+        prefs::update(|p| p.effort = v.clone());
+    }));
+    g.add(&widgets::switch_row(t("Show thinking"), Some(t("A summary of the model's reasoning, folded above the answer")), Some("view-reveal-symbolic"), p.show_thinking, |v| {
+        prefs::update(|p| p.show_thinking = v);
+    }));
+    let budgets: Vec<(u32, String)> = vec![(0, t("Off").to_string()), (2048, "2k".into()), (4096, "4k".into()), (8192, "8k".into()), (16000, "16k".into()), (32000, "32k".into())];
+    g.add(&widgets::choice_row(win, t("Thinking budget for older Claude models"), Some("preferences-system-time-symbolic"), budgets, p.thinking_budget, |v| {
+        prefs::update(|p| p.thinking_budget = v);
+    }));
+    g.add(&widgets::switch_row(t("Prompt caching"), Some(t("Claude: the conversation so far is cached for 5 minutes, so long chats cost much less")), Some("document-save-symbolic"), p.caching, |v| {
+        prefs::update(|p| p.caching = v);
+    }));
+    g.add(&widgets::switch_row(t("Retry declined requests"), Some(t("Claude: when a model declines, another one answers instead (the answer says so)")), Some("view-refresh-symbolic"), p.fallbacks, |v| {
+        prefs::update(|p| p.fallbacks = v);
+    }));
+    body.append(&g.root);
+
+    // Custom instructions.
+    let g = Group::new(Some(t("Custom instructions")));
+    let w = win.clone();
+    let sub = if p.about_you.trim().is_empty() { t("Not set").to_string() } else { p.about_you.lines().next().unwrap_or("").chars().take(60).collect() };
+    g.add(&widgets::nav_row(t("About you"), Some(&sub), Some("askctrl-person-symbolic"), move || open_about_you(&w)));
+    body.append(&g.root);
+
+    // Typing.
+    let g = Group::new(Some(t("Typing")));
+    g.add(&widgets::switch_row(t("Enter sends"), Some(t("Shift+Enter for a new line. Off: Enter makes a new line and Ctrl+Enter sends")), Some("input-keyboard-symbolic"), p.enter_sends, |v| {
+        prefs::update(|p| p.enter_sends = v);
+    }));
+    body.append(&g.root);
+
+    // Prices.
+    let g = Group::new(Some(t("Prices"))).with_footer(t("For the usage counter. Claude's and OpenAI's current models are known; set a price for any other model (US$ per million tokens), e.g. for OpenRouter."));
+    for pr in &p.prices {
+        let r = widgets::row(&pr.model, Some(&format!("{} / {}", askcore::models::price(pr.input), askcore::models::price(pr.output))), Some("askctrl-chart-symbolic"));
+        let (w, m, b) = (win.clone(), pr.model.clone(), body.clone());
+        let del = gtk::Button::builder().icon_name("user-trash-symbolic").tooltip_text(t("Remove")).css_classes(["flat"]).valign(gtk::Align::Center).build();
+        del.connect_clicked(move |_| {
+            prefs::update(|p| p.prices.retain(|x| x.model != m));
             refill(&w, &b);
-        }));
-        if p.notify_daily {
-            let times: Vec<(String, String)> = (5..=11).flat_map(|h| [format!("{h:02}:00"), format!("{h:02}:30")]).map(|s| (s.clone(), s)).collect();
-            g.add(&widgets::choice_row(win, t("At"), Some("preferences-system-time-symbolic"), times, p.daily_time.clone(), |v| {
-                prefs::update(|p| p.daily_time = v.clone());
-                crate::notify::apply();
-            }));
-        }
+        });
+        r.add_suffix(&del);
+        g.add(&r);
     }
+    let (w, b) = (win.clone(), body.clone());
+    g.add(&widgets::button_row(t("Set a price"), None, Some("list-add-symbolic"), move || add_price(&w, &b)));
+    body.append(&g.root);
+
+    // Chats on this phone.
+    let n = store::chats().len() as i64;
+    let size = store::disk_usage();
+    let g = Group::new(Some(t("Chats on this phone"))).with_footer(t("Chats, projects and attachments are encrypted (AES-256-GCM) with a key kept in the keyring, and never leave the phone except to the provider you send them to."));
+    g.add(&widgets::row(&crate::i18n::p("{n} chat", "{n} chats", n, &[]), Some(&f("{size} on disk, encrypted", &[("size", &format!("{:.1} MB", size as f64 / 1048576.0))])), Some("drive-harddisk-symbolic")));
+    let (w, b) = (win.clone(), body.clone());
+    g.add(&widgets::button_row(t("Delete all chats"), Some(t("And their attachments. Projects stay.")), Some("user-trash-symbolic"), move || {
+        let (w2, b2) = (w.clone(), b.clone());
+        widgets::confirm(&w, t("Delete all chats?"), Some(t("Every chat and attachment is removed from this phone. This can't be undone.")), t("Delete all"), true, move || {
+            crate::ui::chat::stop_all();
+            let projects = store::projects();
+            store::delete_all();
+            store::replace_projects(projects);
+            w2.toast(t("Deleted"));
+            refill(&w2, &b2);
+        });
+    }));
     body.append(&g.root);
 
     body.append(&backup_group(win).root);
-
-    let g = Group::new(Some(t("Storage"))).with_footer(t("The last forecast of each place is kept so it shows without a connection."));
-    let w = win.clone();
-    g.add(&widgets::button_row(t("Clear saved forecasts"), None, Some("user-trash-symbolic"), move || {
-        crate::weather::clear_all();
-        crate::ui::home::refresh_selected(&w, true);
-        w.toast(t("Cleared"));
-    }));
-    body.append(&g.root);
 
     let g = Group::new(Some(t("Appearance")));
     let themes = vec![("system".to_string(), t("Follow system").to_string()), ("dark".into(), t("Dark").into()), ("light".into(), t("Light").into()), ("black".into(), t("Pure black").into())];
@@ -183,7 +166,7 @@ fn fill(win: &Window, body: &gtk::Box) {
     let lock_on = lock::enabled();
     let g = Group::new(Some(t("Privacy and security")));
     if lock_on {
-        g.set_footer(Some(t("While AskCtrl is locked, nothing is shown. Notifications still come, so turn them off if they shouldn't show your places.")));
+        g.set_footer(Some(t("While AskCtrl is locked, nothing is shown; answers being written keep coming in the background.")));
     }
     let w = win.clone();
     g.add(&widgets::switch_row(t("App lock"), Some(t("Ask for an app PIN (and optionally your fingerprint) when opening AskCtrl")), Some("system-lock-screen-symbolic"), lock_on, move |on| {
@@ -243,20 +226,18 @@ fn fill(win: &Window, body: &gtk::Box) {
 }
 
 fn today_stamp() -> (String, String) {
-    let z = crate::time::Zone::local();
-    let now = crate::time::now();
-    let (y, mo, d, h, mi, _) = z.parts(now);
-    let off = z.at(now).map(|x| x.utc_offset().as_seconds() / 60).unwrap_or(0);
-    let sign = if off < 0 { '-' } else { '+' };
-    (format!("{y:04}-{mo:02}-{d:02}"), format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:00{sign}{:02}:{:02}", off.abs() / 60, off.abs() % 60))
+    let d = gtk::glib::DateTime::now_local().ok();
+    let date = d.as_ref().and_then(|d| d.format("%Y-%m-%d").ok()).map(|s| s.to_string()).unwrap_or_default();
+    let full = d.as_ref().and_then(|d| d.format_iso8601().ok()).map(|s| s.to_string()).unwrap_or_default();
+    (date, full)
 }
 
-/// Backup and restore of places and settings: a JSON file you pick. Never the PIN or where you are;
+/// Backup and restore of settings and projects: a JSON file you pick. Never a key, chat or the PIN;
 /// a restore shows what it will replace and asks first.
 fn backup_group(win: &Window) -> Group {
-    let g = Group::new(Some(t("Backup and restore"))).with_footer(t("A file with your places and settings. Never your PIN or app lock, and never where you are."));
+    let g = Group::new(Some(t("Backup and restore"))).with_footer(t("A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock."));
     let w = win.clone();
-    g.add(&widgets::button_row(t("Back up to a file"), Some(t("Places and settings")), Some("document-save-symbolic"), move || {
+    g.add(&widgets::button_row(t("Back up to a file"), Some(t("Settings and projects")), Some("document-save-symbolic"), move || {
         let (date, created) = today_stamp();
         let fd = gtk::FileDialog::builder().initial_name(format!("askctrl-backup-{date}.json")).build();
         crate::ui::lock::expect_return();
@@ -264,12 +245,12 @@ fn backup_group(win: &Window) -> Group {
         fd.save(Some(w.widget()), gtk::gio::Cancellable::NONE, move |r| {
             let Ok(file) = r else { return };
             let Some(path) = file.path() else { return };
-            let text = backup::export(&places::get(), &prefs::load(), created.clone());
+            let text = backup::export(&prefs::load(), &store::projects(), created.clone());
             w2.toast(if std::fs::write(&path, text).is_ok() { t("Saved") } else { t("Couldn't write the file") });
         });
     }));
     let w = win.clone();
-    g.add(&widgets::button_row(t("Restore from a file"), Some(t("Replaces your places and settings, after you confirm")), Some("document-open-symbolic"), move || {
+    g.add(&widgets::button_row(t("Restore from a file"), Some(t("Replaces your settings and projects, after you confirm")), Some("document-open-symbolic"), move || {
         let fd = gtk::FileDialog::builder().build();
         crate::ui::lock::expect_return();
         let w2 = w.clone();
@@ -286,7 +267,7 @@ fn backup_group(win: &Window) -> Group {
             };
             match parsed {
                 Err(backup::ImportError::TooNew) => w2.toast(t("This file was made by a newer AskCtrl. Update the app first.")),
-                Err(_) => w2.toast(t("That isn't a AskCtrl backup")),
+                Err(_) => w2.toast(t("That isn't an AskCtrl backup")),
                 Ok(e) => confirm_restore(&w2, e),
             }
         });
@@ -295,18 +276,66 @@ fn backup_group(win: &Window) -> Group {
 }
 
 fn confirm_restore(win: &Window, e: backup::SettingsExport) {
-    let current = places::get().places.iter().filter(|p| !p.is_here()).count();
     let body = f(
-        "Made on {date}.\n\nPlaces: {new} (replaces your {old})\n\nYour settings are replaced too. Your PIN, app lock and current location stay as they are.",
-        &[("date", &e.created.as_deref().map(|c| c.chars().take(10).collect::<String>()).unwrap_or_else(|| "?".into())), ("new", &e.places.len()), ("old", &current)],
+        "Made on {date}.\n\nProjects: {new} (replaces your {old})\n\nYour settings, servers and prices are replaced too. API keys, chats and the app lock stay as they are.",
+        &[("date", &e.created.as_deref().map(|c| c.chars().take(10).collect::<String>()).unwrap_or_else(|| "?".into())), ("new", &e.projects.len()), ("old", &store::projects().len())],
     );
     let w = win.clone();
     widgets::confirm(win, t("Restore this backup?"), Some(&body), t("Restore"), false, move || {
-        places::update(|d| backup::apply_places(d, &e));
+        store::replace_projects(e.projects.clone());
         let p = prefs::update(|p| backup::apply_settings(p, &e.settings));
         crate::theme::apply(&p.theme);
         crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
-        crate::notify::apply();
         w.toast(t("Restored"));
+    });
+}
+
+/// "About you": custom instructions for every chat.
+pub fn open_about_you(win: &Window) {
+    let body = widgets::column();
+    let (page, _) = widgets::page(t("About you"), &widgets::scroll(&body));
+    let intro = widgets::text(t("What should the model know about you, and how should it answer? This is sent at the start of every chat (after a project's own instructions)."), &["dim-label"]);
+    intro.set_margin_start(20);
+    intro.set_margin_end(20);
+    intro.set_margin_bottom(8);
+    body.append(&intro);
+    let g = Group::new(None).with_footer(t("For example: \"I'm a nurse in Ghent. Answer in Dutch, briefly, and use metric units.\""));
+    let tv = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).top_margin(12).bottom_margin(12).left_margin(14).right_margin(14).css_classes(["instructions"]).build();
+    tv.buffer().set_text(&prefs::load().about_you);
+    g.add(&gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).min_content_height(200).max_content_height(420).propagate_natural_height(true).child(&tv).build());
+    body.append(&g.root);
+    let pending = std::rc::Rc::new(std::cell::Cell::new(0u32));
+    tv.buffer().connect_changed(move |b| {
+        let n = pending.get().wrapping_add(1);
+        pending.set(n);
+        let (b, pending) = (b.clone(), pending.clone());
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
+            if pending.get() == n {
+                let text = b.text(&b.start_iter(), &b.end_iter(), false).to_string();
+                prefs::update(|p| p.about_you = text);
+            }
+        });
+    });
+    win.push(&page);
+}
+
+fn add_price(win: &Window, body: &gtk::Box) {
+    let (w, b) = (win.clone(), body.clone());
+    widgets::prompt(win, t("Set a price"), Some(t("Model id, then input and output price in US$ per million tokens, e.g. \"llama-3.3-70b 0.6 0.8\"")), "", "model 1.0 2.0", t("Save"), gtk::InputPurpose::FreeForm, move |s| {
+        let parts: Vec<&str> = s.split_whitespace().collect();
+        let parsed = match parts.as_slice() {
+            [m, i, o] => i.replace(',', ".").parse::<f64>().ok().zip(o.replace(',', ".").parse::<f64>().ok()).map(|(i, o)| (m.to_string(), i, o)),
+            _ => None,
+        };
+        match parsed {
+            Some((model, input, output)) if input >= 0.0 && output >= 0.0 => {
+                prefs::update(|p| {
+                    p.prices.retain(|x| x.model != model);
+                    p.prices.push(Price { model: model.clone(), input, output });
+                });
+                refill(&w, &b);
+            }
+            _ => w.toast(t("Write the model id and two prices")),
+        }
     });
 }

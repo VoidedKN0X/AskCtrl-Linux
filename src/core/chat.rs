@@ -261,11 +261,26 @@ impl Conversation {
         self.title.to_lowercase().contains(&q) || self.nodes.iter().any(|n| n.text.to_lowercase().contains(&q))
     }
 
-    /// The last message's text in one line (the list's second line).
+    /// The last message's text in one line, without Markdown (the list's second line).
     pub fn snippet(&self) -> String {
         let t = self.path().last().map(|n| n.text.clone()).unwrap_or_default();
-        let one: String = t.split_whitespace().collect::<Vec<_>>().join(" ");
-        one.chars().take(120).collect()
+        let mut lines = vec![];
+        let mut in_code = false;
+        for l in t.lines().take(40) {
+            let s = l.trim();
+            if s.starts_with("```") || s.starts_with("~~~") {
+                in_code = !in_code;
+                continue;
+            }
+            if s.is_empty() || s == "$$" || s.chars().all(|c| matches!(c, '-' | '|' | ':' | ' ' | '=' | '*' | '_')) {
+                continue;
+            }
+            let s = s.trim_start_matches(['#', '>', ' ']).trim_start_matches("- ").trim_start_matches("* ");
+            let s = if in_code { s.to_string() } else { crate::md::plain(s) };
+            lines.push(s.replace('|', " ").replace("$$", ""));
+        }
+        let one: String = lines.join(" ").split_whitespace().collect::<Vec<_>>().join(" ");
+        one.chars().take(140).collect()
     }
 }
 

@@ -1,25 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Today, Hourly, Daily and Places on the floating tab bar; the profile button at the top right opens
-//! You. The weather tabs share a header: the place (tap to switch), when it was updated, refresh.
+//! Chats, Projects and Usage on the floating tab bar; the profile button at the top right opens You.
 
 use std::cell::RefCell;
 
 use adw::prelude::*;
 
-use crate::data::places;
-use crate::i18n::{f, t};
+use crate::i18n::t;
 use crate::ui::widgets;
 use crate::ui::window::Window;
-use crate::weather;
 
 thread_local! {
-    /// A launch request (notification, app menu) waiting for the tabs to be shown.
-    static PENDING: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// A launch request (command line, app menu) waiting for the tabs to be shown.
+    static PENDING: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 /// The profile button, top right on every tab.
 fn avatar(win: &Window) -> gtk::Widget {
-    let b = gtk::Button::builder().icon_name("sky-person-symbolic").tooltip_text(t("You")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
+    let b = gtk::Button::builder().icon_name("askctrl-person-symbolic").tooltip_text(t("You")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
     let w = win.clone();
     b.connect_clicked(move |_| crate::ui::you::open(&w));
     b.upcast()
@@ -39,116 +36,6 @@ pub fn top_row(win: &Window, trailing: &[gtk::Widget]) -> gtk::Box {
     }
     row.append(&avatar(win));
     row
-}
-
-/// Refreshes the place on screen (and says so when it fails and you asked).
-pub fn refresh_selected(win: &Window, force: bool) {
-    let Some(p) = places::selected() else { return };
-    let w = win.clone();
-    let id = p.id.clone();
-    weather::refresh(&id, force, move |ok| {
-        if !ok && force {
-            if let Some(e) = weather::state(&p.id).error {
-                w.toast(&e);
-            }
-        }
-    });
-}
-
-/// The header of the weather tabs: wordmark, refresh and profile; the place's name (tap to switch)
-/// with when it was updated, or why it couldn't be.
-pub fn weather_header(win: &Window) -> gtk::Box {
-    let b = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    let refresh = widgets::square_button("view-refresh-symbolic", t("Refresh"), {
-        let w = win.clone();
-        move |_| refresh_selected(&w, true)
-    });
-    let spinner = adw::Spinner::builder().width_request(20).height_request(20).valign(gtk::Align::Center).visible(false).build();
-    b.append(&top_row(win, &[spinner.clone().upcast(), refresh.clone().upcast()]));
-    let title_btn = gtk::Button::builder().css_classes(["flat", "place-switch"]).halign(gtk::Align::Start).build();
-    let tb = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    let title = gtk::Label::builder().xalign(0.0).css_classes(["tab-title-inline"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
-    let here_icon = gtk::Image::builder().icon_name("sky-near-me-symbolic").css_classes(["accent-icon"]).visible(false).build();
-    tb.append(&here_icon);
-    tb.append(&title);
-    tb.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
-    title_btn.set_child(Some(&tb));
-    title_btn.set_margin_start(12);
-    title_btn.set_margin_end(20);
-    {
-        let w = win.clone();
-        title_btn.connect_clicked(move |_| pick_place(&w));
-    }
-    b.append(&title_btn);
-    let sub = gtk::Label::builder().xalign(0.0).css_classes(["updated"]).ellipsize(gtk::pango::EllipsizeMode::End).margin_start(20).margin_end(20).margin_bottom(8).build();
-    b.append(&sub);
-    let update = {
-        let (title, sub, spinner, refresh, here_icon, title_btn) = (title.clone(), sub.clone(), spinner.clone(), refresh.clone(), here_icon.clone(), title_btn.clone());
-        move || {
-            let Some(p) = places::selected() else {
-                title_btn.set_visible(false);
-                sub.set_visible(false);
-                refresh.set_visible(false);
-                spinner.set_visible(false);
-                return;
-            };
-            title_btn.set_visible(true);
-            sub.set_visible(true);
-            refresh.set_visible(true);
-            title.set_label(&p.title());
-            here_icon.set_visible(p.is_here());
-            let s = weather::state(&p.id);
-            spinner.set_visible(s.loading);
-            refresh.set_sensitive(!s.loading);
-            let text = match (&s.error, &s.forecast) {
-                (Some(e), Some(fc)) => f("Offline · {when} · {error}", &[("when", &crate::time::ago(fc.fetched)), ("error", e)]),
-                (Some(e), None) => e.clone(),
-                (None, Some(fc)) => f("Updated {when} · {source}", &[("when", &crate::time::ago(fc.fetched)), ("source", &source_name(&fc.source))]),
-                (None, None) if s.loading => t("Loading the forecast…").into(),
-                _ => String::new(),
-            };
-            sub.set_label(&text);
-            if s.error.is_some() {
-                sub.add_css_class("error-text");
-            } else {
-                sub.remove_css_class("error-text");
-            }
-        }
-    };
-    update();
-    let u = update.clone();
-    places::watch(&b, move || u());
-    let u = update.clone();
-    weather::watch(&b, move |_| u());
-    // "Updated 5 min ago" moves on.
-    widgets::every(&b, 60, update);
-    b
-}
-
-pub fn source_name(s: &str) -> String {
-    match s {
-        "met" => "MET Norway".into(),
-        _ => "Open-Meteo".into(),
-    }
-}
-
-/// The place switcher: every place, then "Manage places".
-pub fn pick_place(win: &Window) {
-    let ps = places::get();
-    if ps.places.is_empty() {
-        crate::ui::places::open_search(win);
-        return;
-    }
-    let mut opts: Vec<(String, String)> = ps.places.iter().map(|p| (p.id.clone(), p.title())).collect();
-    opts.push(("__manage".into(), t("Manage places").into()));
-    let w = win.clone();
-    widgets::choose(win, t("Places"), None, opts, Some(ps.selected.clone()), move |id| {
-        if id == "__manage" {
-            w.select_tab("places");
-        } else {
-            places::select(&id);
-        }
-    });
 }
 
 /// The floating tab bar: a pill only as wide as its tabs, centred. The selected tab shows its icon
@@ -199,18 +86,12 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
-    let tabs: [(&str, &str, &str); 4] = [
-        ("today", t("Today"), "weather-few-clouds-symbolic"),
-        ("hourly", t("Hourly"), "sky-schedule-symbolic"),
-        ("daily", t("Daily"), "x-office-calendar-symbolic"),
-        ("places", t("Places"), "mark-location-symbolic"),
-    ];
+    let tabs: [(&str, &str, &str); 3] = [("chats", t("Chats"), "askctrl-chat-symbolic"), ("projects", t("Projects"), "folder-symbolic"), ("usage", t("Usage"), "askctrl-chart-symbolic")];
     for (name, title, icon) in tabs {
         let content = match name {
-            "today" => crate::ui::today::tab(win),
-            "hourly" => crate::ui::hourly::tab(win),
-            "daily" => crate::ui::daily::tab(win),
-            _ => crate::ui::places::tab(win),
+            "chats" => crate::ui::chats::tab(win),
+            "projects" => crate::ui::projects::tab(win),
+            _ => crate::ui::usage::tab(win),
         };
         let tv = adw::ToolbarView::new();
         tv.set_top_bar_style(adw::ToolbarStyle::Flat);
@@ -221,6 +102,21 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
     overlay.add_overlay(&bar);
+    // "New chat", floating above the tab bar on the right (on Chats).
+    let fab = widgets::cta(t("New chat"), Some("list-add-symbolic"), {
+        let w = win.clone();
+        move |_| crate::ui::chat::new_chat(&w, None)
+    });
+    fab.add_css_class("fab");
+    fab.set_halign(gtk::Align::End);
+    fab.set_valign(gtk::Align::End);
+    fab.set_margin_end(20);
+    fab.set_margin_bottom(92);
+    overlay.add_overlay(&fab);
+    {
+        let fab = fab.clone();
+        stack.connect_visible_child_name_notify(move |s| fab.set_visible(s.visible_child_name().as_deref() == Some("chats")));
+    }
     win.set_tabs(Some(stack.clone()));
     let tv = adw::ToolbarView::new();
     let h = adw::HeaderBar::builder().show_title(false).build();
@@ -235,19 +131,12 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     h.set_title_widget(Some(&top));
     h.set_show_title(true);
     win.widget().add_breakpoint(wide);
-    // Showing a place that hasn't been refreshed in a while: refresh it.
-    {
-        let w = win.clone();
-        places::watch(&tv, move || refresh_selected(&w, false));
-        let w = win.clone();
-        widgets::every(&tv, 300, move || refresh_selected(&w, false));
-    }
     adw::NavigationPage::builder().title("AskCtrl").tag("home").child(&tv).build()
 }
 
 /// Something to open once the tabs are shown (after the lock screen).
 pub fn request_launch(target: &str) {
-    PENDING.with(|p| p.replace(Some(target.to_string())));
+    PENDING.with(|p| p.borrow_mut().push(target.to_string()));
     if let Some(w) = Window::current() {
         run_pending(&w);
     }
@@ -257,25 +146,26 @@ pub fn run_pending(win: &Window) {
     if !win.is_home() || crate::data::lock::enabled_and_locked() {
         return;
     }
-    if let Some(target) = PENDING.with(|p| p.borrow_mut().take()) {
+    let list: Vec<String> = PENDING.with(|p| p.borrow_mut().drain(..).collect());
+    for target in list {
         let w = win.clone();
         gtk::glib::idle_add_local_once(move || crate::ui::open_target(&w, &target));
     }
 }
 
-/// Runs what was waiting for the tabs: a launch request, the first refresh, and the test hooks.
+/// Runs what was waiting for the tabs: a launch request and the test hooks.
 pub fn after_start(win: &Window) {
     run_pending(win);
-    refresh_selected(win, false);
-    // For checking screens on a device: ASKCTRL_TAB=daily, ASKCTRL_PAGE=you|settings|air|day/2|…
+    // For checking screens on a device: ASKCTRL_TAB=projects, ASKCTRL_PAGE=you|settings|chat/<id>|…
     if let Ok(t) = std::env::var("ASKCTRL_TAB") {
         win.select_tab(&t);
     }
-    // Several, a few seconds apart: ASKCTRL_PAGE=settings,you.
+    // Several, a few seconds apart: ASKCTRL_PAGE=settings,you (ASKCTRL_PAGE_GAP milliseconds, 6000).
     if let Ok(p) = std::env::var("ASKCTRL_PAGE") {
+        let gap: u64 = std::env::var("ASKCTRL_PAGE_GAP").ok().and_then(|s| s.parse().ok()).unwrap_or(6000);
         for (i, target) in p.split(',').map(str::to_string).enumerate() {
             let w = win.clone();
-            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(300 + 6000 * i as u64), move || crate::ui::open_target(&w, &target));
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(300 + gap * i as u64), move || crate::ui::open_target(&w, &target));
         }
     }
 }

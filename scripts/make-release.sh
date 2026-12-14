@@ -12,10 +12,9 @@ cp data/com.vknxworks.AskCtrl.desktop data/icons/com.vknxworks.AskCtrl.png LICEN
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs AskCtrl for the current user (no root). Run on the phone:  sh install.sh
-# Needs: gtk4.0 libadwaita gnome-keyring geoclue (all on a Phosh phone already)
-#   sudo apk add gtk4.0 libadwaita gnome-keyring geoclue
-# A running AskCtrl keeps the old version until it's closed (or until the next login when the
-# background check is on).
+# Needs: gtk4.0 libadwaita gnome-keyring (all on a Phosh phone already)
+#   sudo apk add gtk4.0 libadwaita gnome-keyring
+# A running AskCtrl keeps the old version until it's closed.
 set -eu
 cd "$(dirname "$0")"
 mkdir -p ~/.local/bin ~/.local/share/applications ~/.local/share/icons/hicolor/256x256/apps

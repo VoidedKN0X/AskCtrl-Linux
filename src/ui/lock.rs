@@ -351,8 +351,8 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
     crate::ui::widgets::confirm(
         win,
         t("Forgot your PIN?"),
-        Some(t("The PIN can't be recovered. AskCtrl will remove your places and turn the app lock off; your settings stay. If your phone has a fingerprint set up, you'll confirm with it first.")),
-        t("Remove places and reset"),
+        Some(t("The PIN can't be recovered. AskCtrl will delete your chats and projects and turn the app lock off; your settings and API keys stay. If your phone has a fingerprint set up, you'll confirm with it first.")),
+        t("Delete chats and reset"),
         true,
         move || {
             let (win, p) = (win2.clone(), p.clone());
@@ -371,10 +371,10 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
     );
 }
 
-/// "Forgot PIN?": what the lock kept private goes (your places and their forecasts), then the lock.
+/// "Forgot PIN?": what the lock kept private goes (your chats and projects), then the lock.
 pub fn forget_everything() {
-    crate::data::places::update(|p| p.places.clear());
-    crate::weather::clear_all();
+    crate::ui::chat::stop_all();
+    crate::data::store::delete_all();
     lock::disable();
 }
 
@@ -391,7 +391,7 @@ pub enum Request {
 /// confirm it to turn the lock off. `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
     let (title, intro) = match req {
-        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, AskCtrl will have to remove your places.", &[("a0", &lock::PIN_MIN)])),
+        Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, AskCtrl will have to delete your chats.", &[("a0", &lock::PIN_MIN)])),
         Request::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),
         Request::Disable => (t("Turn off app lock"), t("Enter your app PIN to turn the lock off.").to_string()),
     };

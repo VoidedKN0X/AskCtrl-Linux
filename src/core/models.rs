@@ -113,6 +113,11 @@ pub fn money(usd: f64) -> String {
     }
 }
 
+/// A list price: "$4", "$0.10", "$2.50".
+pub fn price(usd: f64) -> String {
+    if usd.fract() == 0.0 { format!("${usd:.0}") } else { format!("${usd:.2}") }
+}
+
 /// "12.3k" tokens.
 pub fn tokens(n: u64) -> String {
     match n {

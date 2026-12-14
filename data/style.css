@@ -1,5 +1,5 @@
 /* Ctrl Tonal (VKNXWorks), the look of the Ctrl series. The colours are CSS variables written by
-   src/theme.rs from the tones of one colour (AskCtrl's purple, or the phone's accent colour).
+   src/theme.rs from the tones of one colour (AskCtrl's warm stone, or the phone's accent colour).
    System fonts only, numbers with tabular figures. */
 /* Shapes: cards and grouped lists 28 (Island), hero 30, controls 16, square buttons 14, badges 9-10. */
 .card, list.boxed-list, .boxed-list { border-radius: 28px; background: var(--card-bg-color); border: none; box-shadow: none; }
@@ -97,54 +97,75 @@ headerbar.ctrl-backbar button.flat { min-width: 40px; min-height: 40px; }
 .prompt-card { padding: 16px; }
 
 /* AskCtrl */
-.updated { font-size: 12px; font-weight: 500; color: var(--ctrl-muted); }
-.link-label { font-size: 13px; font-weight: 600; color: var(--ctrl-accent-text); padding: 4px 6px; min-height: 0; }
 .accent-icon { color: var(--ctrl-accent-text); }
-.hero-number { font-size: 48px; font-weight: 600; letter-spacing: -0.04em; font-feature-settings: "tnum"; }
-/* The place switcher in the weather tabs' header: the tab title's size, with a chevron. */
-button.place-switch { padding: 2px 8px; min-height: 0; border-radius: 14px; }
-.tab-title-inline { font-size: 24px; font-weight: 600; }
-/* The current weather on its sky: corners 30, white text with a soft shadow. */
-.hero-sky { border-radius: 30px; }
-.hero-sky label { color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
-.hero-temp { font-size: 76px; font-weight: 600; letter-spacing: -0.05em; font-feature-settings: "tnum"; }
-.hero-cond { font-size: 20px; font-weight: 600; }
-.hero-line { font-size: 15px; font-weight: 500; }
-/* Warnings: MeteoAlarm's yellow, orange and red. */
-.alert-banner { border-radius: 22px; padding: 12px 16px; }
-.alert-banner.level-yellow, .level-badge.level-yellow { background: #FACC15; color: #1C1A05; }
-.alert-banner.level-orange, .level-badge.level-orange { background: #FB923C; color: #1F0F02; }
-.alert-banner.level-red, .level-badge.level-red { background: #EF4444; color: #FFFFFF; }
-.alert-banner:hover { filter: brightness(1.05); }
-.alert-title { font-weight: 600; }
-.alert-sub { font-size: 12px; opacity: 0.85; }
-.alert-card.level-yellow { border-left: 6px solid #FACC15; }
-.alert-card.level-orange { border-left: 6px solid #FB923C; }
-.alert-card.level-red { border-left: 6px solid #EF4444; }
-.level-badge { border-radius: 9px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
-/* The next 24 hours. */
-.hour-label { font-size: 12px; color: var(--ctrl-muted); font-feature-settings: "tnum"; }
-.hour-temp { font-size: 16px; font-weight: 600; font-feature-settings: "tnum"; }
-.hour-rain { font-size: 11px; font-weight: 600; color: #60A5FA; font-feature-settings: "tnum"; min-height: 14px; }
-/* Days. */
-.day-row { padding: 2px 4px; min-height: 44px; }
-.day-name { font-weight: 600; }
-.day-date { font-size: 11px; color: var(--ctrl-muted); }
-.day-min { color: var(--ctrl-muted); font-feature-settings: "tnum"; }
-.day-max { font-weight: 600; font-feature-settings: "tnum"; }
-.ctrl-card .row-button { border-radius: 16px; }
-.hour-row { padding: 8px 14px; }
-.list-day { font-size: 12px; font-weight: 600; color: var(--ctrl-accent-text); margin: 12px 16px 2px 16px; }
-/* Detail tiles (2 a row). */
-.tile { padding: 14px 16px; border-radius: 24px; }
-.tile-value { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-feature-settings: "tnum"; }
-.tile-value-small { font-size: 17px; font-weight: 600; font-feature-settings: "tnum"; }
-.tile-sub { font-size: 12px; color: var(--ctrl-muted); }
-.aqi-word { font-size: 16px; font-weight: 600; }
-/* Places. */
-.place-card { padding: 4px 0 4px 4px; }
-.place-card .row-button { padding: 10px 12px; border-radius: 24px; }
-.place-card.selected { box-shadow: inset 0 0 0 2px var(--ctrl-accent-text); }
-.place-name { font-weight: 600; font-size: 16px; }
-.place-temp { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; font-feature-settings: "tnum"; margin-right: 4px; }
+.hero-number { font-size: 40px; font-weight: 600; letter-spacing: -0.03em; font-feature-settings: "tnum"; }
+.stat-value { font-size: 18px; font-weight: 600; font-feature-settings: "tnum"; }
 list.flat-list { background: none; border-radius: 0; }
+.destructive-text { color: var(--error-color); }
+.group-title-small { margin: 10px 16px 4px 16px; }
+
+/* "New chat" floating above the tab bar. */
+button.fab { min-height: 52px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+
+/* The chat list. */
+.chat-list { padding: 4px 0; }
+.chat-list .row-button { padding: 10px 6px 10px 16px; border-radius: 22px; }
+.chat-row { padding-right: 4px; }
+.chat-title { font-weight: 600; }
+.chat-snippet { font-size: 13px; color: var(--ctrl-muted); }
+.divider.inset { margin: 0 16px; }
+
+/* A chat's top bar: the title you can tap, the model chip. */
+button.title-button { padding: 2px 6px; min-height: 0; margin-left: -6px; }
+button.model-chip { border-radius: 999px; padding: 4px 12px; min-height: 0; background: var(--ctrl-raised); font-weight: 600; font-size: 13px; }
+
+/* Messages: 20 from the edges; your bubbles in the accent's container tone, answers on the page. */
+.messages { margin: 8px 20px 24px 20px; }
+.user-message { margin-left: 48px; }
+.bubble-user { padding: 10px 14px; border-radius: 22px 22px 6px 22px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); }
+.answer { }
+.answer-model { font-size: 12px; font-weight: 600; color: var(--ctrl-muted); }
+button.small-action, menubutton.small-action > button { min-width: 34px; min-height: 34px; padding: 0; border-radius: 12px; color: var(--ctrl-muted); }
+.branch-nav label { margin: 0 2px; color: var(--ctrl-muted); }
+expander.thinking > title { color: var(--ctrl-muted); font-size: 13px; font-weight: 600; }
+.thinking-text { font-size: 13px; color: var(--ctrl-muted); padding: 8px 0 4px 12px; border-left: 2px solid var(--ctrl-highest); margin-left: 6px; }
+.notice { color: var(--ctrl-muted); font-style: italic; }
+.error-card { padding: 12px 14px; border-radius: 18px; background: var(--ctrl-error-container); color: var(--ctrl-on-error-container); }
+.edit-card { padding: 10px; border-radius: 22px; background: var(--card-bg-color); }
+button.source-chip { border-radius: 999px; padding: 2px 10px; min-height: 0; font-size: 12px; background: var(--ctrl-raised); }
+
+/* Markdown. */
+.md label { font-size: 15px; }
+.md-p { line-height: 1.35; }
+.md-h1 { font-size: 22px; font-weight: 700; margin-top: 6px; }
+.md-h2 { font-size: 19px; font-weight: 700; margin-top: 4px; }
+.md-h3 { font-size: 17px; font-weight: 600; }
+.md-h4 { font-size: 15px; font-weight: 600; }
+.md-marker { color: var(--ctrl-muted); font-feature-settings: "tnum"; }
+.md-quote-bar { min-width: 3px; border-radius: 2px; background: var(--ctrl-highest); }
+.md-quote label { color: var(--ctrl-muted); }
+.md-rule { background: var(--ctrl-divider); min-height: 1px; margin: 4px 0; }
+.md-code { border-radius: 16px; background: var(--ctrl-raised); }
+.md-code-head { padding: 2px 4px 0 14px; }
+.md-code-lang { font-size: 12px; color: var(--ctrl-muted); font-family: monospace; }
+.md-code-copy { min-width: 32px; min-height: 32px; padding: 0; }
+.md-code-text { font-family: monospace; font-size: 13px; padding: 4px 14px 12px 14px; }
+.md-table-wrap { border-radius: 14px; border: 1px solid var(--ctrl-highest); }
+.md-th { font-weight: 600; padding: 8px 12px; background: var(--ctrl-raised); }
+.md-td { padding: 7px 12px; border-top: 1px solid var(--ctrl-divider); }
+.md-td.odd { background: alpha(var(--ctrl-raised), 0.45); }
+.md-math { font-family: serif; font-size: 17px; padding: 8px 6px; }
+.md-math.monospace { font-family: monospace; font-size: 13px; }
+
+/* The composer: a rounded field, + on the left, send (or stop) on the right. */
+.composer { margin: 6px 12px 12px 12px; padding: 6px; border-radius: 28px; background: var(--card-bg-color); }
+textview.composer-input, textview.composer-input > text { background: transparent; font-size: 16px; }
+textview.instructions, textview.instructions > text, textview.select-text, textview.select-text > text { background: transparent; }
+button.composer-button { min-width: 40px; min-height: 40px; }
+menubutton.composer-button > button { min-width: 40px; min-height: 40px; border-radius: 999px; background: var(--ctrl-raised); }
+button.send-button { min-width: 40px; min-height: 40px; background: var(--accent-bg-color); color: var(--accent-fg-color); }
+button.send-button.stop { background: var(--window-fg-color); color: var(--window-bg-color); }
+.attach-chip { padding: 4px 4px 4px 4px; border-radius: 16px; background: var(--ctrl-raised); }
+.attach-thumb { border-radius: 12px; }
+.attach-name { font-size: 13px; font-weight: 600; }
+.usage-line { margin-top: -6px; margin-left: 8px; }
