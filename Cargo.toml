@@ -1,0 +1,50 @@
+[package]
+name = "askctrl"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "AskCtrl for Linux phones: a native AI chat client for Claude, OpenAI and OpenAI-compatible endpoints (GTK4/libadwaita)"
+
+[lib]
+name = "askcore"
+path = "src/core/lib.rs"
+
+[[bin]]
+name = "askctrl"
+path = "src/main.rs"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.11", features = ["v4_20"] }
+gio = { version = "0.22", features = ["v2_70"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_8"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+async-channel = "2"
+futures-util = { version = "0.3", default-features = false }
+rand = "0.8"
+base64 = "0.22"
+sha2 = "0.10"
+hmac = "0.12"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+aes-gcm = "0.10"
+oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_crypto"] }
+
+[build-dependencies]
+glib-build-tools = "0.22"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.phonetest]
+inherits = "release"
+lto = false
+codegen-units = 16
+opt-level = 1
+strip = true
