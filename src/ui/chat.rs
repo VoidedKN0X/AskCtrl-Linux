@@ -863,7 +863,7 @@ impl Page {
         let icon = gtk::Image::builder().icon_name("askctrl-sparkle-symbolic").pixel_size(30).css_classes(["icon-tile"]).halign(gtk::Align::Center).build();
         icon.set_size_request(68, 68);
         b.append(&icon);
-        b.append(&gtk::Label::builder().label(t("How can I help?")).css_classes(["title-1"]).build());
+        b.append(&gtk::Label::builder().label(t("How can I help?")).css_classes(["title-1"]).wrap(true).justify(gtk::Justification::Center).build());
         let mut sub = f("{model} · {provider}", &[("model", &models::display_name(&c.model)), ("provider", &providers::name(&c.provider))]);
         if let Some(p) = store::project(&c.project) {
             sub = format!("{sub}\n{}", f("In {project}", &[("project", &p.name)]));

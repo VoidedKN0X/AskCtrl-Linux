@@ -53,6 +53,32 @@ impl Window {
         });
         // A chat page that's closed is let go.
         nav.connect_popped(|_, page| crate::ui::chat::forget(page));
+        // ASKCTRL_WIDTHS=<s> (test builds): every <s> seconds, prints what asks for more width than
+        // the window has (the chain down to it).
+        if crate::is_test() {
+            if let Some(secs) = crate::hook!("ASKCTRL_WIDTHS").ok().and_then(|v| v.parse::<u32>().ok()) {
+                let ww = win.downgrade();
+                gtk::glib::timeout_add_seconds_local(secs, move || {
+                    let Some(win) = ww.upgrade() else { return gtk::glib::ControlFlow::Break };
+                    fn mins(w: &gtk::Widget, width: i32, depth: usize) {
+                        let mut c = w.first_child();
+                        while let Some(ch) = c {
+                            if ch.is_visible() {
+                                let (m, _, _, _) = ch.measure(gtk::Orientation::Horizontal, -1);
+                                if m > width {
+                                    eprintln!("WIDTHS: asks {m}: {depth} {} {:?}", ch.type_().name(), ch.css_classes());
+                                }
+                                mins(&ch, width, depth + 1);
+                            }
+                            c = ch.next_sibling();
+                        }
+                    }
+                    mins(win.upcast_ref(), win.width().min(372), 0);
+                    eprintln!("WIDTHS: window {} px", win.width());
+                    gtk::glib::ControlFlow::Continue
+                });
+            }
+        }
         let this = Self(Rc::new(Inner { win, nav, toasts, tabs: RefCell::new(None), root: RefCell::new(String::new()) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this

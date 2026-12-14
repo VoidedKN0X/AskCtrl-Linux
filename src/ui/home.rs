@@ -106,6 +106,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    // ASKCTRL_TEST_FRAMES=<s> (test builds): measures scrolling under the bar.
+    #[cfg(feature = "testhooks")]
+    crate::ui::frametest::schedule(&stack, "ASKCTRL_TEST_FRAMES");
     // "New chat", floating above the tab bar on the right (on Chats).
     let fab = widgets::cta(t("New chat"), Some("list-add-symbolic"), {
         let w = win.clone();

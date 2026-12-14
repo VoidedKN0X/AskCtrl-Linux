@@ -32,3 +32,6 @@ memory only, `ASKCTRL_IMPORT=backup.json` applies a backup (point the API addres
 `about-you`, `app-lock`, `search/<text>`, `demo` (synthetic chats), `send/<text>`, and on the chat
 on screen `say/<text>`, `model/<provider>/<model>`, `web/on`, `attach/<path>`, `regen`,
 `edit/<text>`, `prev`, `stop`.
+
+Blur (blurbar.rs, shared by every Ctrl app) in test builds: `ASKCTRL_TEST_FRAMES=<s>[,<s>]` scrolls the biggest list under the floating bar and prints frame times; `CTRL_BLUR=0` (no blur), `CTRL_BLUR_RADIUS=<dp>`, `CTRL_BLUR_DOWNSCALE=<n>`.
+With `ASKCTRL_WIDTHS=<s>` a test build prints, every <s> seconds, each widget that asks for more width than the window (or 372 px) has.
