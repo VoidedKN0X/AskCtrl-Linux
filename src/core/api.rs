@@ -777,6 +777,9 @@ pub async fn stream(ep: &Endpoint, p: &Params, turns: &[Turn], send: &(dyn Fn(Ev
         let mut sse = sse::Parser::new();
         let mut bytes = resp.bytes_stream();
         let mut failed = false;
+        // An answer that isn't a stream of events (an HTML page, a JSON object, nothing) is an error,
+        // not an empty answer.
+        let mut events = 0usize;
         while let Some(chunk) = bytes.next().await {
             let chunk = match chunk {
                 Ok(c) => c,
@@ -786,6 +789,7 @@ pub async fn stream(ep: &Endpoint, p: &Params, turns: &[Turn], send: &(dyn Fn(Ev
                 }
             };
             for e in sse.feed(&chunk) {
+                events += 1;
                 for ev in parser.event(&e) {
                     if matches!(ev, Ev::Error(_)) {
                         failed = true;
@@ -798,6 +802,7 @@ pub async fn stream(ep: &Endpoint, p: &Params, turns: &[Turn], send: &(dyn Fn(Ev
             }
         }
         for e in sse.finish() {
+            events += 1;
             for ev in parser.event(&e) {
                 if matches!(ev, Ev::Error(_)) {
                     failed = true;
@@ -807,6 +812,9 @@ pub async fn stream(ep: &Endpoint, p: &Params, turns: &[Turn], send: &(dyn Fn(Ev
         }
         if failed {
             return;
+        }
+        if events == 0 {
+            return send(Ev::Error(ApiError::new(status, "bad_response", "")));
         }
         let out = parser.finish();
         total.usage.add(&out.usage);
@@ -854,6 +862,31 @@ pub async fn list_models(ep: &Endpoint) -> Result<Vec<(String, String)>, ApiErro
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A server that answers 200 with something that isn't a stream: an error, not an empty answer.
+    #[test]
+    fn not_a_stream_is_an_error() {
+        use std::io::{Read, Write};
+        for body in ["<html><body>Bad gateway</body></html>", "{\"data\": [1, 2", ""] {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = l.local_addr().unwrap().port();
+            let b = body.to_string();
+            std::thread::spawn(move || {
+                if let Ok((mut c, _)) = l.accept() {
+                    let mut buf = [0u8; 65536];
+                    let _ = c.read(&mut buf);
+                    let _ = write!(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", b.len(), b);
+                }
+            });
+            let ep = Endpoint { kind: Kind::Anthropic, base_url: format!("http://127.0.0.1:{port}"), key: Some("k".into()) };
+            let p = Params { model: "m".into(), max_tokens: 10, ..Default::default() };
+            let turns = vec![Turn { role: Role::User, text: "hi".into(), files: vec![], raw: None }];
+            let got = std::sync::Mutex::new(vec![]);
+            tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(stream(&ep, &p, &turns, &|e| got.lock().unwrap().push(e)));
+            let got = got.into_inner().unwrap();
+            assert!(matches!(got.last(), Some(Ev::Error(e)) if e.kind == "bad_response"), "{body:?}: {got:?}");
+        }
+    }
 
     fn feed_all<P>(text: &str, mut f: impl FnMut(&sse::Event) -> Vec<Ev>, _p: &P) -> Vec<Ev> {
         let mut sp = sse::Parser::new();

@@ -125,7 +125,9 @@ pub fn error_text(e: &ApiError, model: &str) -> String {
         (429, _) | (_, "rate_limit_error") => format!("{}{detail}", t("Too many requests, or your credit ran out. Try again in a moment, or check your account's limits and balance.")),
         (529 | 503, _) | (_, "overloaded_error") => t("The service is overloaded. Try again in a moment.").to_string(),
         (404, _) | (_, "not_found_error") => format!("{}{detail}", f("The model {model} wasn't found. Pick another one.", &[("model", &model)])),
-        (0, "connect" | "network") => format!("{}{detail}", t("Couldn't reach the server. Check your connection and the server's address.")),
+        // The HTTP library's own words (URLs, "client error (SendRequest)") mean nothing to you.
+        (0, "connect" | "network") => t("Couldn't reach the server. Check your connection and the server's address.").to_string(),
+        (_, "bad_response") => t("The server's answer wasn't understood. Check the server's address.").to_string(),
         (0, "timeout") => t("The server took too long to answer.").to_string(),
         (400 | 413, _) | (_, "invalid_request_error") => format!("{}{detail}", t("The request was refused.")),
         (s, _) if s > 0 => format!("{}{detail}", f("Error {code}", &[("code", &s)])),

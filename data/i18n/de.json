@@ -273,6 +273,7 @@
 "The model {model} wasn't found. Pick another one.": "Das Modell {model} wurde nicht gefunden. Wähle ein anderes.",
 "The request was refused.": "Die Anfrage wurde abgelehnt.",
 "The server took too long to answer.": "Der Server hat zu lange für die Antwort gebraucht.",
+"The server's answer wasn't understood. Check the server's address.": "Die Antwort des Servers war unverständlich. Prüfe die Adresse des Servers.",
 "The server's own model list is fetched too (Test the connection).": "Die eigene Modellliste des Servers wird auch geholt (Verbindung testen).",
 "The service is overloaded. Try again in a moment.": "Der Dienst ist überlastet. Versuche es gleich noch einmal.",
 "Theme": "Design",
