@@ -119,7 +119,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     fab.set_halign(gtk::Align::End);
     fab.set_valign(gtk::Align::End);
     fab.set_margin_end(20);
-    fab.set_margin_bottom(92);
+    fab.set_margin_bottom(88);
     overlay.add_overlay(&fab);
     {
         let fab = fab.clone();
