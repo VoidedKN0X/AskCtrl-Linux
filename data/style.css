@@ -93,6 +93,9 @@ progressbar > trough > progress { background: var(--accent-bg-color); }
    (ScreenTopBar: start Gutter, end 8). */
 headerbar.ctrl-backbar { padding: 8px 2px 8px 14px; min-height: 52px; background: var(--window-bg-color); box-shadow: none; }
 headerbar.ctrl-backbar .start > .square-button { margin-right: 14px; }
+.chat-topbar { padding: 11px 14px 11px 20px; min-height: 52px; background: var(--window-bg-color); }
+menubutton.square-button > button { min-width: 44px; min-height: 44px; border-radius: 14px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); padding: 0; }
+menubutton.square-button { min-width: 0; min-height: 0; background: none; border: none; }
 headerbar.ctrl-backbar button.flat { min-width: 40px; min-height: 40px; }
 .back-title { font-size: 15pt; font-weight: 600; letter-spacing: -0.2px; }
 

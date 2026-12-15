@@ -560,21 +560,24 @@ fn show(win: &Window, c: Conversation, saved: bool) {
 
 fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     // Top bar: back, the title (tap to rename), the model, the menu.
-    let header = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
-    header.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+    // Top bar as on Android: the title takes the room left between the back button and the model
+    // chip and shortens with "…"; the chip and the menu stay at the right edge. (In a header bar the
+    // packed title kept its full width and the model chip covered it.)
+    let header = gtk::Box::builder().spacing(8).css_classes(["chat-topbar"]).build();
     let back = gtk::Button::builder().icon_name("go-previous-symbolic").tooltip_text(t("Back")).css_classes(["square-button"]).valign(gtk::Align::Center).action_name("navigation.pop").build();
-    header.pack_start(&back);
+    back.set_margin_end(4);
+    header.append(&back);
     let title = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
-    let title_btn = gtk::Button::builder().child(&title).css_classes(["flat", "title-button"]).valign(gtk::Align::Center).tooltip_text(t("Rename")).build();
-    header.pack_start(&title_btn);
-    let menu = gtk::MenuButton::builder().icon_name("view-more-symbolic").css_classes(["flat"]).valign(gtk::Align::Center).tooltip_text(t("More")).build();
-    header.pack_end(&menu);
+    let title_btn = gtk::Button::builder().child(&title).css_classes(["flat", "title-button"]).valign(gtk::Align::Center).hexpand(true).tooltip_text(t("Rename")).build();
+    header.append(&title_btn);
     let model_label = gtk::Label::builder().ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(12).build();
     let mb = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     mb.append(&model_label);
     mb.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
     let model_btn = gtk::Button::builder().child(&mb).css_classes(["model-chip"]).valign(gtk::Align::Center).tooltip_text(t("Model")).build();
-    header.pack_end(&model_btn);
+    header.append(&model_btn);
+    let menu = gtk::MenuButton::builder().icon_name("view-more-symbolic").css_classes(["square-button"]).valign(gtk::Align::Center).tooltip_text(t("More")).build();
+    header.append(&menu);
 
     // Messages.
     let messages = gtk::Box::new(gtk::Orientation::Vertical, 14);
