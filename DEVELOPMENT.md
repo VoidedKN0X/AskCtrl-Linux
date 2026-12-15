@@ -37,3 +37,10 @@ Blur (blurbar.rs, shared by every Ctrl app) in test builds: `ASKCTRL_TEST_FRAMES
 With `ASKCTRL_WIDTHS=<s>` a test build prints, every <s> seconds, each widget that asks for more width than the window (or 372 px) has.
 
 `ASKCTRL_TEST_SOAK=<s>` steps through the screens every <s> seconds for long runs (memory, threads, file descriptors; `ASKCTRL_TEST_SOAK_ONLY=a,b` for some of them) and `CTRL_TEST_RELEASE=1` reports whether each closed screen was freed (shared `src/ui/soak.rs` and `src/ui/release.rs`). `ASKCTRL_TEST_FONT=1.25` (or `CTRL_FONT_SCALE=1.25`) makes the text as large as the phone's 1.25 text size and reports what sticks out of the window.
+
+## Releases
+
+Releases are built by GitHub Actions, not on the PC (`.github/workflows/ci.yml`): bump `version` in
+`Cargo.toml`, write the release note as the commit message's body, push to main. The tests run first;
+then `scripts/make-release.sh` builds the tarball natively on aarch64 in Alpine edge, and the release is
+published with the tarball, its SHA-256 and a build attestation.
