@@ -35,3 +35,5 @@ on screen `say/<text>`, `model/<provider>/<model>`, `web/on`, `attach/<path>`, `
 
 Blur (blurbar.rs, shared by every Ctrl app) in test builds: `ASKCTRL_TEST_FRAMES=<s>[,<s>]` scrolls the biggest list under the floating bar and prints frame times; `CTRL_BLUR=0` (no blur), `CTRL_BLUR_RADIUS=<dp>`, `CTRL_BLUR_DOWNSCALE=<n>`.
 With `ASKCTRL_WIDTHS=<s>` a test build prints, every <s> seconds, each widget that asks for more width than the window (or 372 px) has.
+
+`ASKCTRL_TEST_SOAK=<s>` steps through the screens every <s> seconds for long runs (memory, threads, file descriptors; `ASKCTRL_TEST_SOAK_ONLY=a,b` for some of them) and `CTRL_TEST_RELEASE=1` reports whether each closed screen was freed (shared `src/ui/soak.rs` and `src/ui/release.rs`). `ASKCTRL_TEST_FONT=1.25` (or `CTRL_FONT_SCALE=1.25`) makes the text as large as the phone's 1.25 text size and reports what sticks out of the window.

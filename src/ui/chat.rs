@@ -39,7 +39,8 @@ struct Gen {
     node: String,
     abort: tokio::task::AbortHandle,
     live: Rc<RefCell<Live>>,
-    listeners: Vec<(glib::WeakRef<gtk::Widget>, Rc<dyn Fn()>)>,
+    /// Weak: each page keeps its own listener (release::tie).
+    listeners: Vec<Weak<dyn Fn()>>,
 }
 
 thread_local! {
@@ -61,14 +62,15 @@ fn live_of(conv: &str) -> Option<Rc<RefCell<Live>>> {
 fn listen(conv: &str, owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
     GENS.with(|g| {
         if let Some(x) = g.borrow_mut().get_mut(conv) {
-            x.listeners.retain(|(w, _)| w.upgrade().is_some());
-            x.listeners.push((owner.upcast_ref::<gtk::Widget>().downgrade(), Rc::new(f)));
+            x.listeners.retain(|f| f.strong_count() > 0);
+            let f: Rc<dyn Fn()> = Rc::new(f);
+            x.listeners.push(crate::ui::release::tie(owner, f));
         }
     });
 }
 
 fn tell(conv: &str) {
-    let l: Vec<Rc<dyn Fn()>> = GENS.with(|g| g.borrow().get(conv).map(|x| x.listeners.iter().filter(|(w, _)| w.upgrade().is_some()).map(|(_, f)| f.clone()).collect()).unwrap_or_default());
+    let l: Vec<Rc<dyn Fn()>> = GENS.with(|g| g.borrow().get(conv).map(|x| x.listeners.iter().filter_map(|f| f.upgrade()).collect()).unwrap_or_default());
     for f in l {
         f();
     }
@@ -552,9 +554,8 @@ fn show(win: &Window, c: Conversation, saved: bool) {
     win.push(&page.nav);
     page.reload();
     page.scroll_to_end();
-    if !saved {
-        page.input.grab_focus();
-    }
+    // No focus on the message field here: that would pop up the keyboard over a new chat.
+    let _ = saved;
 }
 
 fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
@@ -1323,7 +1324,7 @@ impl Page {
         let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
         for (what, icon, label) in [("image", "image-x-generic-symbolic", t("Photo or image")), ("pdf", "x-office-document-symbolic", t("PDF")), ("text", "text-x-generic-symbolic", t("Text file"))] {
             let btn = gtk::Button::builder().css_classes(["flat"]).build();
-            btn.set_child(Some(&adw::ButtonContent::builder().icon_name(icon).label(label).halign(gtk::Align::Start).build()));
+            btn.set_child(Some(&adw::ButtonContent::builder().icon_name(icon).label(label).halign(gtk::Align::Start).can_shrink(true).build()));
             let (pg, p) = (Rc::downgrade(self), pop.clone());
             btn.connect_clicked(move |_| {
                 p.popdown();

@@ -42,7 +42,8 @@ struct State {
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
-    static WATCHERS: RefCell<Vec<(gtk::glib::WeakRef<gtk::Widget>, Rc<dyn Fn(&str)>)>> = const { RefCell::new(Vec::new()) };
+    /// Weak: each screen keeps its own watcher (release::tie), so a closed screen goes with it.
+    static WATCHERS: RefCell<Vec<std::rc::Weak<dyn Fn(&str)>>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn dir() -> PathBuf {
@@ -124,8 +125,8 @@ pub fn chat(id: &str) -> Option<Conversation> {
 fn notify(what: &str) {
     let list: Vec<_> = WATCHERS.with(|w| {
         let mut w = w.borrow_mut();
-        w.retain(|(r, _)| r.upgrade().is_some());
-        w.iter().map(|(_, f)| f.clone()).collect()
+        w.retain(|f| f.strong_count() > 0);
+        w.iter().filter_map(|f| f.upgrade()).collect()
     });
     for f in list {
         f(what);
@@ -134,9 +135,9 @@ fn notify(what: &str) {
 
 /// Calls `f` with a chat's id (or "projects") after every change while `owner` is alive.
 pub fn watch(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn(&str) + 'static) {
-    use gtk::prelude::*;
-    let weak = owner.upcast_ref::<gtk::Widget>().downgrade();
-    WATCHERS.with(|w| w.borrow_mut().push((weak, Rc::new(f))));
+    let f: Rc<dyn Fn(&str)> = Rc::new(f);
+    let weak = crate::ui::release::tie(owner, f);
+    WATCHERS.with(|w| w.borrow_mut().push(weak));
 }
 
 fn write_sealed(path: &std::path::Path, plain: &[u8]) -> bool {

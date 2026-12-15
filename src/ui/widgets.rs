@@ -301,7 +301,7 @@ pub fn text(s: &str, css: &[&str]) -> gtk::Label {
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
     match icon {
-        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).build())),
+        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).can_shrink(true).build())),
         None => b.set_label(label),
     }
     b.connect_clicked(on);
@@ -347,9 +347,12 @@ pub fn open_url(win: &Window, url: &str) {
 // ---------------------------------------------------------------- more pieces
 
 /// Removes every child of a box.
+/// Empties `b` for good: the removed content is released (its handlers often hold it, so it would
+/// otherwise stay in memory every time a list is built again).
 pub fn clear(b: &gtk::Box) {
     while let Some(c) = b.first_child() {
         b.remove(&c);
+        crate::ui::release::removed(&c);
     }
 }
 
@@ -371,7 +374,7 @@ pub fn square_button(icon: &str, tooltip: &str, on: impl Fn(&gtk::Button) + 'sta
 pub fn secondary(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["secondary"]).build();
     match icon {
-        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).build())),
+        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).can_shrink(true).build())),
         None => b.set_label(label),
     }
     b.connect_clicked(on);

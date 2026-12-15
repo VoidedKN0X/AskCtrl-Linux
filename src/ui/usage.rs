@@ -17,8 +17,9 @@ use crate::ui::window::Window;
 fn stat(value: &str, label: &str) -> gtk::Box {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
     b.set_hexpand(true);
-    b.append(&gtk::Label::builder().label(value).xalign(0.0).css_classes(["stat-value"]).build());
-    b.append(&gtk::Label::builder().label(label).xalign(0.0).css_classes(["caption", "dim-label"]).build());
+    // Both wrap: three of these side by side fit the screen with large text and long translations.
+    b.append(&gtk::Label::builder().label(value).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["stat-value"]).build());
+    b.append(&gtk::Label::builder().label(label).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["caption", "dim-label"]).build());
     b
 }
 
@@ -100,7 +101,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             }
             if c.since > 0 {
                 if let Ok(d) = gtk::glib::DateTime::from_unix_local(c.since) {
-                    let s = d.format("%e %B %Y").map(|s| s.trim().to_string()).unwrap_or_default();
+                    let s = crate::i18n::format_date(&d, "%e %B %Y").trim().to_string();
                     let l = gtk::Label::builder().label(f("Counting since {date}", &[("date", &s)])).css_classes(["caption", "dim-label"]).margin_top(12).build();
                     body.append(&l);
                 }

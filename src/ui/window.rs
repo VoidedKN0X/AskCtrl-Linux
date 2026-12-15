@@ -79,6 +79,7 @@ impl Window {
                 });
             }
         }
+        crate::ui::release::watch(&win, &nav);
         let this = Self(Rc::new(Inner { win, nav, toasts, tabs: RefCell::new(None), root: RefCell::new(String::new()) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
@@ -172,6 +173,26 @@ impl Window {
         self.show_root();
         if lock::enabled() && !lock::is_open() {
             crate::ui::lock::lock_screen(self);
+        }
+        // Long runs and large text (ASKCTRL_TEST_SOAK, ASKCTRL_TEST_FONT / CTRL_FONT_SCALE).
+        #[cfg(feature = "testhooks")]
+        {
+            let mut steps: Vec<crate::ui::soak::Step> = vec![];
+            for t in ["chats", "projects", "usage", "new", "models", "you", "settings", "providers", "provider/anthropic", "about-you", "search/a", "send/Hello there", "send/markdown", "app-lock"] {
+                let w = self.clone();
+                steps.push((t, Rc::new(move || crate::ui::open_target(&w, t))));
+            }
+            // The chats made so far, one after another.
+            let w = self.clone();
+            let n = std::cell::Cell::new(0usize);
+            steps.push(("chat", Rc::new(move || {
+                let ids: Vec<String> = crate::data::store::chats().iter().map(|c| c.id.clone()).collect();
+                if !ids.is_empty() {
+                    crate::ui::open_target(&w, &format!("chat/{}", ids[n.get() % ids.len()]));
+                    n.set(n.get() + 1);
+                }
+            })));
+            crate::ui::soak::start(&self.0.win, "ASKCTRL_TEST_SOAK", "ASKCTRL_TEST_FONT", steps);
         }
     }
 }

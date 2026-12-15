@@ -39,9 +39,9 @@ pub fn when(ts: i64) -> String {
     if ts >= today {
         d.format("%H:%M").map(|s| s.to_string()).unwrap_or_default()
     } else if ts >= today - 6 * 86400 {
-        d.format("%a").map(|s| s.to_string()).unwrap_or_default()
+        crate::i18n::format_date(&d, "%a")
     } else {
-        d.format("%e %b").map(|s| s.trim().to_string()).unwrap_or_default()
+        crate::i18n::format_date(&d, "%e %b").trim().to_string()
     }
 }
 
