@@ -44,6 +44,24 @@
     <control>keyboard</control>
     <control>pointing</control>
   </supports>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/VoidedKN0X/AskCtrl-Linux/main/data/screenshots/1-chats.png</image>
+      <caption>Chats, pinned and grouped by day</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/AskCtrl-Linux/main/data/screenshots/2-chat.png</image>
+      <caption>An answer with formatting and its cost</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/AskCtrl-Linux/main/data/screenshots/3-table-and-maths.png</image>
+      <caption>Tables and maths in answers</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/AskCtrl-Linux/main/data/screenshots/4-projects.png</image>
+      <caption>Projects with their own instructions</caption>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="1.0.1" date="2026-12-15">

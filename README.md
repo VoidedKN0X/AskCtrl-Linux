@@ -14,6 +14,14 @@ separately from a Claude Pro/Max or ChatGPT Plus subscription. You need an API k
 [platform.openai.com](https://platform.openai.com/api-keys) (with credit on the account), or a
 server of your own.
 
+## Screenshots
+
+<p>
+  <img src="data/screenshots/1-chats.png" width="200" alt="Chats, pinned and grouped by day">
+  <img src="data/screenshots/2-chat.png" width="200" alt="An answer with formatting and its cost">
+  <img src="data/screenshots/3-table-and-maths.png" width="200" alt="Tables and maths in answers">
+</p>
+
 ## Features
 
 - **Chats** like the official apps: a list with search (titles and every message), pinned chats
