@@ -73,6 +73,20 @@ fn code_card(lang: &str, text: &str, dark: bool) -> gtk::Widget {
     card.upcast()
 }
 
+/// Long cells wrap at 28 characters; short ones stay on one line. The table scrolls sideways, so
+/// its height is measured without a width: a wrapping cell then counts at its narrowest (one word a
+/// line), which left empty rows' worth of space under the table. With a cell's narrowest width equal
+/// to its normal width, that height is the real one.
+fn cell_width(l: &gtk::Label, text: &str) {
+    const MAX: i32 = 28;
+    if md::plain(text).chars().count() as i32 > MAX {
+        l.set_wrap(true);
+        l.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        l.set_width_chars(MAX);
+        l.set_max_width_chars(MAX);
+    }
+}
+
 fn table(head: &[String], align: &[Align], rows: &[Vec<String>], st: &md::Style) -> gtk::Widget {
     let g = gtk::Grid::builder().css_classes(["md-table"]).build();
     let xa = |a: &Align| match a {
@@ -81,13 +95,15 @@ fn table(head: &[String], align: &[Align], rows: &[Vec<String>], st: &md::Style)
         Align::Right => 1.0,
     };
     for (c, h) in head.iter().enumerate() {
-        let l = gtk::Label::builder().xalign(xa(align.get(c).unwrap_or(&Align::Left))).css_classes(["md-th"]).wrap(true).max_width_chars(28).build();
+        let l = gtk::Label::builder().xalign(xa(align.get(c).unwrap_or(&Align::Left))).css_classes(["md-th"]).build();
+        cell_width(&l, h);
         l.set_markup(&md::inline(h, st));
         g.attach(&l, c as i32, 0, 1, 1);
     }
     for (r, row) in rows.iter().enumerate() {
         for (c, cell) in row.iter().enumerate() {
-            let l = gtk::Label::builder().xalign(xa(align.get(c).unwrap_or(&Align::Left))).css_classes(["md-td"]).wrap(true).max_width_chars(28).build();
+            let l = gtk::Label::builder().xalign(xa(align.get(c).unwrap_or(&Align::Left))).css_classes(["md-td"]).build();
+            cell_width(&l, cell);
             if r % 2 == 1 {
                 l.add_css_class("odd");
             }

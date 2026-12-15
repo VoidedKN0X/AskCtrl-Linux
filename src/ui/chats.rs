@@ -257,5 +257,6 @@ pub fn demo(win: &Window) {
     mk("demo-2", "Rust lifetimes explained", "Explain lifetimes in Rust with a short example.", "A lifetime tells the compiler how long a reference is valid.\n\n```rust\nfn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() > b.len() { a } else { b }\n}\n```\n\nThe result lives as long as the **shorter** of the two inputs.", "claude-sonnet-5-5", "anthropic", "", 7200, false);
     mk("demo-3", "Tomatoes and basil", "When can I plant tomatoes outside?", "After the last frost, when nights stay above **10 °C** — in most of Western Europe that's mid-May.", "gpt-6.2-sol", "openai", "demo-project", 90000, false);
     mk("demo-4", "Compound interest", "What is the formula for compound interest?", "$$A = P\\left(1 + \\frac{r}{n}\\right)^{nt}$$\n\n| Symbol | Meaning |\n|---|---|\n| P | principal |\n| r | yearly rate |\n| n | times per year |\n| t | years |", "claude-haiku-5-5", "anthropic", "", 400000, false);
+    mk("demo-5", "Train or plane", "Compare the train and the plane from Brussels to Berlin.", "| | Train | Plane |\n|---|---|---|\n| Door to door | about 8 hours with one change in Cologne or Frankfurt | about 4 hours including the trip to the airport and security |\n| Price | €40–120 | €60–200 |\n| CO₂ | low | high |", "claude-sonnet-5-5", "anthropic", "", 500000, false);
     win.toast("Demo chats added");
 }
