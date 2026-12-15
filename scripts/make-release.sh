@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release
 R=target/release-pkg/AskCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/askctrl "$R/"
-cp data/com.vknxworks.AskCtrl.desktop data/icons/com.vknxworks.AskCtrl.png LICENSE "$R/"
+cp data/com.vknxworks.AskCtrl.desktop data/com.vknxworks.AskCtrl.metainfo.xml data/icons/com.vknxworks.AskCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs AskCtrl for the current user (no root). Run on the phone:  sh install.sh
