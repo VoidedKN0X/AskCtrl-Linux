@@ -122,7 +122,7 @@ pub fn chat_row(win: &Window, c: &Conversation, show_project: bool) -> gtk::Widg
         s.set_size_request(14, 14);
         top.append(&s);
     }
-    let title = if c.title.is_empty() { c.guess_title() } else { c.title.clone() };
+    let title = c.shown_title();
     top.append(&gtk::Label::builder().label(if title.is_empty() { t("New chat").to_string() } else { title }).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["chat-title"]).build());
     top.append(&gtk::Label::builder().label(when(c.updated)).css_classes(["caption", "dim-label", "numeric"]).build());
     inner.append(&top);

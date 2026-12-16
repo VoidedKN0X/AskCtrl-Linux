@@ -26,7 +26,7 @@ use window::Window;
 /// "new" (a new chat), "chat/<id>", "project/<id>", "attach:<paths>" (a new chat with these files),
 /// "models" (the model picker of a new chat), "you", "settings", "providers", "provider/<id>",
 /// "about-you", "app-lock", "theme/<system|light|dark|black>", "search/<text>" (the chat list filtered), "send/<text>" (a new chat that
-/// sends this at once), "regen", "edit/<text>", "prev", "stop", "model/<provider>/<model>", "web/on",
+/// sends this at once), "regen", "edit/<text>", "prev", "stop", "menu" (the chat's More menu), "model/<provider>/<model>", "web/on",
 /// "say/<text>", "attach/<path>" (on the chat on screen), "demo"
 /// (synthetic chats and a project, test instances only).
 pub fn open_target(win: &Window, target: &str) {
@@ -47,7 +47,7 @@ pub fn open_target(win: &Window, target: &str) {
             chats::set_search(rest);
         }
         "send" => chat::new_chat_and_send(win, rest),
-        "regen" | "prev" | "stop" => chat::test_action(head),
+        "regen" | "prev" | "stop" | "menu" => chat::test_action(head),
         "edit" | "model" | "web" | "say" | "attach" => chat::test_action(&format!("{head}:{rest}")),
         "you" => you::open(win),
         "settings" => settings::open(win),

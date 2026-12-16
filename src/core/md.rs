@@ -498,31 +498,13 @@ fn inl(c: &[char], st: &Style, out: &mut String) {
             i += n;
             continue;
         }
-        // Inline maths: $x$ (not "$5 and $6": no space inside the ends, no digit right after).
-        if ch == '$' && c.get(i + 1).is_some_and(|n| *n != '$' && !n.is_whitespace()) {
-            let mut j = i + 1;
-            let mut end = None;
-            while j < c.len() {
-                if c[j] == '\\' {
-                    j += 2;
-                    continue;
-                }
-                if c[j] == '$' {
-                    if !c[j - 1].is_whitespace() && !c.get(j + 1).is_some_and(|x| x.is_ascii_digit()) {
-                        end = Some(j);
-                    }
-                    break;
-                }
-                j += 1;
-            }
-            if let Some(e) = end {
-                let src: String = c[i + 1..e].iter().collect();
-                if !src.chars().all(|x| x.is_ascii_digit() || x == '.' || x == ',') {
-                    flush(&mut text, out);
-                    out.push_str(&format!("<i>{}</i>", escape(&latex::render(&src))));
-                    i = e + 1;
-                    continue;
-                }
+        // Inline maths: $x$.
+        if ch == '$' {
+            if let Some((src, next)) = dollar_math(c, i) {
+                flush(&mut text, out);
+                out.push_str(&format!("<i>{}</i>", escape(&latex::render(&src))));
+                i = next;
+                continue;
             }
         }
         // Links and images: [text](url), ![alt](url).
@@ -640,6 +622,97 @@ fn inl(c: &[char], st: &Style, out: &mut String) {
         i += 1;
     }
     flush(&mut text, out);
+}
+
+/// Inline maths starting at the `$` at [i]: its TeX source and where the text goes on. Not
+/// "$5 and $6": no space inside the ends, no digit right after, and not only a number.
+fn dollar_math(c: &[char], i: usize) -> Option<(String, usize)> {
+    if !c.get(i + 1).is_some_and(|n| *n != '$' && !n.is_whitespace()) {
+        return None;
+    }
+    let mut j = i + 1;
+    while j < c.len() {
+        if c[j] == '\\' {
+            j += 2;
+            continue;
+        }
+        if c[j] == '$' {
+            if c[j - 1].is_whitespace() || c.get(j + 1).is_some_and(|x| x.is_ascii_digit()) {
+                return None;
+            }
+            let src: String = c[i + 1..j].iter().collect();
+            return (!src.chars().all(|x| x.is_ascii_digit() || x == '.' || x == ',')).then_some((src, j + 1));
+        }
+        j += 1;
+    }
+    None
+}
+
+/// [s] with its maths written out the way the chat shows it ($x^2$ → x²) and everything else left
+/// as it is: for one-line titles, which are no Markdown. Code spans stay as written.
+pub fn maths_plain(s: &str) -> String {
+    let c: Vec<char> = s.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < c.len() {
+        let ch = c[i];
+        if ch == '`' {
+            let n = c[i..].iter().take_while(|x| **x == '`').count();
+            let end = find_seq(&c, i + n, &vec!['`'; n]).map(|e| e + n).unwrap_or(i + n);
+            out.extend(&c[i..end]);
+            i = end;
+            continue;
+        }
+        let delimited = if ch == '$' && c.get(i + 1) == Some(&'$') {
+            find_seq(&c, i + 2, &['$', '$']).map(|e| (i + 2, e, e + 2))
+        } else if ch == '\\' && matches!(c.get(i + 1), Some('(') | Some('[')) {
+            let close = if c[i + 1] == '(' { ')' } else { ']' };
+            find_seq(&c, i + 2, &['\\', close]).map(|e| (i + 2, e, e + 2))
+        } else {
+            None
+        };
+        if let Some((from, to, next)) = delimited {
+            let src: String = c[from..to].iter().collect();
+            out.push_str(latex::render(src.trim()).trim());
+            i = next;
+            continue;
+        }
+        if ch == '$' {
+            if let Some((src, next)) = dollar_math(&c, i) {
+                out.push_str(&latex::render(&src));
+                i = next;
+                continue;
+            }
+        }
+        out.push(ch);
+        i += 1;
+    }
+    out
+}
+
+/// What [blocks] say, as plain text pieces in reading order: no Markdown marks, maths written out
+/// as in the chat, code as written.
+fn plain_blocks(blocks: &[Block], out: &mut Vec<String>) {
+    for b in blocks {
+        match b {
+            Block::Heading(_, t) | Block::Para(t) => out.push(plain(&t.replace('\n', " "))),
+            Block::Code { text, .. } => out.push(text.clone()),
+            Block::List { items, .. } => items.iter().for_each(|i| plain_blocks(&i.blocks, out)),
+            Block::Quote(inner) => plain_blocks(inner, out),
+            Block::Table { head, rows, .. } => out.extend(head.iter().chain(rows.iter().flatten()).map(|c| plain(c))),
+            Block::Rule => {}
+            Block::Math(src) => out.push(latex::render(src.trim()).trim().to_string()),
+        }
+    }
+}
+
+/// A message in one line of plain text, read with the same rules as the chat shows it (the chat
+/// list's second line): at most [max] characters.
+pub fn one_line(src: &str, max: usize) -> String {
+    let mut parts = vec![];
+    plain_blocks(&parse(src), &mut parts);
+    let one: String = parts.join(" ").split_whitespace().collect::<Vec<_>>().join(" ");
+    one.chars().take(max).collect()
 }
 
 /// The text without markup (for copying a table cell or a heading).

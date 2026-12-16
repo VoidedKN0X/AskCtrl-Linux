@@ -461,6 +461,21 @@ pub fn test_action(what: &str) {
                 pg.regenerate(&a.id, None);
             }
         }
+        // Opens the header's "More" menu, as a tap on it does.
+        ("menu", _) => {
+            let mut stack: Vec<gtk::Widget> = vec![pg.nav.clone().upcast()];
+            while let Some(w) = stack.pop() {
+                if let Some(m) = w.downcast_ref::<gtk::MenuButton>().filter(|m| m.has_css_class("square-button")) {
+                    m.popup();
+                    break;
+                }
+                let mut c = w.first_child();
+                while let Some(x) = c {
+                    c = x.next_sibling();
+                    stack.push(x);
+                }
+            }
+        }
         ("edit", text) => {
             if let Some(u) = last_user {
                 pg.edit(&u.id);
@@ -577,6 +592,8 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     let model_btn = gtk::Button::builder().child(&mb).css_classes(["model-chip"]).valign(gtk::Align::Center).tooltip_text(t("Model")).build();
     header.append(&model_btn);
     let menu = gtk::MenuButton::builder().icon_name("view-more-symbolic").css_classes(["square-button"]).valign(gtk::Align::Center).tooltip_text(t("More")).build();
+    // Screen readers say "More", not the menu's items read in one go.
+    menu.update_property(&[gtk::accessible::Property::Label(t("More"))]);
     header.append(&menu);
 
     // Messages.
@@ -806,7 +823,7 @@ impl Page {
 
     fn update_header(&self) {
         let c = self.conv.borrow();
-        let title = if !c.title.is_empty() { c.title.clone() } else if c.nodes.is_empty() { t("New chat").to_string() } else { c.guess_title() };
+        let title = if c.title.is_empty() && c.nodes.is_empty() { t("New chat").to_string() } else { c.shown_title() };
         self.title.set_label(&title);
         self.nav.set_title(&title);
         self.model_label.set_label(&providers::short_model(&c.model));

@@ -228,7 +228,7 @@ impl Conversation {
     /// The first user message's text, for a title until you give one.
     pub fn guess_title(&self) -> String {
         let first = self.path().into_iter().find(|n| n.role == Role::User).map(|n| n.text.clone()).unwrap_or_default();
-        let one_line: String = first.split_whitespace().collect::<Vec<_>>().join(" ");
+        let one_line: String = crate::md::maths_plain(&first).split_whitespace().collect::<Vec<_>>().join(" ");
         if one_line.chars().count() > 60 { format!("{}…", one_line.chars().take(58).collect::<String>().trim_end()) } else { one_line }
     }
 
@@ -261,26 +261,17 @@ impl Conversation {
         self.title.to_lowercase().contains(&q) || self.nodes.iter().any(|n| n.text.to_lowercase().contains(&q))
     }
 
-    /// The last message's text in one line, without Markdown (the list's second line).
+    /// The last message's text in one line, without Markdown and with maths written out as the
+    /// chat shows it (the list's second line). Only the start of a long message is read.
     pub fn snippet(&self) -> String {
         let t = self.path().last().map(|n| n.text.clone()).unwrap_or_default();
-        let mut lines = vec![];
-        let mut in_code = false;
-        for l in t.lines().take(40) {
-            let s = l.trim();
-            if s.starts_with("```") || s.starts_with("~~~") {
-                in_code = !in_code;
-                continue;
-            }
-            if s.is_empty() || s == "$$" || s.chars().all(|c| matches!(c, '-' | '|' | ':' | ' ' | '=' | '*' | '_')) {
-                continue;
-            }
-            let s = s.trim_start_matches(['#', '>', ' ']).trim_start_matches("- ").trim_start_matches("* ");
-            let s = if in_code { s.to_string() } else { crate::md::plain(s) };
-            lines.push(s.replace('|', " ").replace("$$", ""));
-        }
-        let one: String = lines.join(" ").split_whitespace().collect::<Vec<_>>().join(" ");
-        one.chars().take(140).collect()
+        let start: String = t.lines().take(40).collect::<Vec<_>>().join("\n");
+        crate::md::one_line(&start, 140)
+    }
+
+    /// The title a list shows: yours, or the first question; maths in it written out ($x^2$ → x²).
+    pub fn shown_title(&self) -> String {
+        crate::md::maths_plain(&if self.title.is_empty() { self.guess_title() } else { self.title.clone() })
     }
 }
 
@@ -310,5 +301,36 @@ mod tests {
         assert_eq!(c.guess_title(), "hi");
         let md = c.to_markdown("You", "AI");
         assert!(md.contains("## You\n\ntell a joke"));
+    }
+
+    /// The chat list shows maths the way the chat does: no raw `$…$` or LaTeX in the title or
+    /// in the last message's line.
+    #[test]
+    fn list_lines_render_maths() {
+        let ask = |q: &str, a: &str| {
+            let mut c = Conversation::default();
+            let u = c.push(msg(Role::User, q), None);
+            c.push(msg(Role::Assistant, a), Some(u));
+            c
+        };
+        let c = ask("Solve $x^2 = 4$ for me", "Sure: $x = \\pm 2$, since $x^2 = 4$.");
+        assert_eq!(c.guess_title(), "Solve x² = 4 for me");
+        assert_eq!(c.snippet(), "Sure: x = ± 2, since x² = 4.");
+        // Display maths: on one line, over several lines, and with \[ \].
+        let c = ask("Area?", "The area is\n\n$$A = \\pi r^2$$\n\nwhere $r$ is the radius.");
+        assert_eq!(c.snippet(), "The area is A = π r² where r is the radius.");
+        let c = ask("Roots?", "Use\n\n$$\nx = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\n$$\n\nDone.");
+        assert!(!c.snippet().contains('$') && !c.snippet().contains('\\'), "{}", c.snippet());
+        assert!(c.snippet().starts_with("Use x = ") && c.snippet().ends_with("Done."), "{}", c.snippet());
+        let c = ask("What is \\(e^{i\\pi}\\)?", "It is\n\\[\ne^{i\\pi} = -1\n\\]\nexactly.");
+        assert!(!c.guess_title().contains('\\') && c.guess_title().starts_with("What is e"), "{}", c.guess_title());
+        assert_eq!(c.snippet(), "It is e^(iπ) = −1 exactly.");
+        // Maths over two lines of one paragraph.
+        let c = ask("Sum?", "We get $a +\nb$ here.");
+        assert_eq!(c.snippet(), "We get a + b here.");
+        // Money is no maths, code stays as written.
+        let c = ask("It costs $5 and $6", "Run:\n```sh\necho $HOME $PATH\n```\nand `$x$` stays.");
+        assert_eq!(c.guess_title(), "It costs $5 and $6");
+        assert_eq!(c.snippet(), "Run: echo $HOME $PATH and $x$ stays.");
     }
 }
