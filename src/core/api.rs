@@ -665,6 +665,13 @@ pub fn client() -> reqwest::Client {
     reqwest::Client::builder()
         .user_agent(concat!("AskCtrl/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(20))
+        .redirect(reqwest::redirect::Policy::custom(|a| {
+            // A redirect is only followed on the same server (scheme, host and port): an answer that
+            // points elsewhere never takes the sign-in along (keys sent as headers are not removed by
+            // the HTTP library the way a password is).
+            let same = a.previous().last().is_some_and(|p| p.origin() == a.url().origin());
+            if same && a.previous().len() <= 5 { a.follow() } else { a.stop() }
+        }))
         .read_timeout(std::time::Duration::from_secs(300))
         .build()
         .unwrap_or_default()

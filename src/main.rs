@@ -51,10 +51,26 @@ pub fn folder() -> &'static str {
 const RES: &str = "/com/vknxworks/AskCtrl";
 
 fn main() -> gtk::glib::ExitCode {
+    data::guard::harden_process();
     let _ = rt::rt();
+    // The app lock's state in the keyring and in the app's files are brought in line, off the start
+    // path (it asks the keyring). A lock that was taken off by deleting a file comes back on.
+    std::thread::spawn(|| {
+        if data::lock::reconcile() {
+            gtk::glib::MainContext::default().invoke(|| {
+                ui::lock::on_foreground();
+            });
+        }
+    });
     gio::resources_register_include!("askctrl.gresource").expect("bundled resources");
     let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
     app.connect_startup(|app| {
+        // The phone locks its screen or goes to sleep: AskCtrl locks with it.
+        data::guard::on_screen_lock(|| {
+            if data::lock::enabled() && data::lock::is_open() {
+                ui::lock::lock_now();
+            }
+        });
         if let Some(d) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&d).add_resource_path(&format!("{RES}/icons"));
         }
