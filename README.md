@@ -1,6 +1,6 @@
 # AskCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/AskCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/AskCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/AskCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/AskCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/AskCtrl-Linux?label=release)](https://github.com/VoidedKN0X/AskCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native AI chat client for Linux phones (postmarketOS / Alpine, aarch64, Phosh), in Rust with
 GTK4/libadwaita: talk to **Claude** (Anthropic), **OpenAI's models**, or **any OpenAI-compatible
@@ -69,17 +69,6 @@ server of your own.
   instructions and projects; never keys or chats), You page, haptics.
 - `.desktop` actions **New chat**, **Projects**, **Usage**; opens images, PDFs and text files.
 
-## What you enter on the first run
-
-1. Open **You (top right) > Providers and API keys** (or the button on the empty Chats tab).
-2. **Anthropic (Claude)**: paste your API key (`sk-ant-…`) and tap ✓. Optionally **Test the
-   connection** (lists the models, costs nothing). Likewise **OpenAI** (`sk-…`).
-3. For a server of your own: **Add a server**, its address with `/v1`
-   (`http://127.0.0.1:11434/v1` for Ollama on the phone, `https://openrouter.ai/api/v1` for
-   OpenRouter), and a key only if it needs one.
-4. Optionally pick a **Default model** in Settings (Claude Opus 5.5 is the default), and write
-   **About you**.
-
 ## Install
 
 **With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
@@ -112,6 +101,47 @@ builds has no secrets and the job that publishes runs none of the app's code.
 the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
 `gh attestation verify AskCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/AskCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
 (the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## What you enter on the first run
+
+1. Open **You (top right) > Providers and API keys** (or the button on the empty Chats tab).
+2. **Anthropic (Claude)**: paste your API key (`sk-ant-…`) and tap ✓. Optionally **Test the
+   connection** (lists the models, costs nothing). Likewise **OpenAI** (`sk-…`).
+3. For a server of your own: **Add a server**, its address with `/v1`
+   (`http://127.0.0.1:11434/v1` for Ollama on the phone, `https://openrouter.ai/api/v1` for
+   OpenRouter), and a key only if it needs one.
+4. Optionally pick a **Default model** in Settings (Claude Opus 5.5 is the default), and write
+   **About you**.
+
+## Privacy
+
+AskCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/AskCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
+## Not possible on Phosh
+
+**Voice input** isn't included: the only local speech-to-text in the series is whisper.cpp inside
+RecorderCtrl, which has no way for another app to ask it for a transcript (`--record-for` only
+returns the audio file), and building whisper.cpp and a model into AskCtrl would make it many times
+bigger; use the on-screen keyboard (or dictate in RecorderCtrl and paste the transcript).
+**Taking a photo from the composer**: Phosh's file chooser (the portal) can't open the camera. With
+[CameraCtrl](https://github.com/VoidedKN0X/CameraCtrl-Linux) installed, the + menu has **Take a photo**: it
+opens CameraCtrl's viewfinder for one photo, which goes into the message and nowhere else (not into
+your photo library). Without CameraCtrl, take the photo with a camera app first and attach it from the
+file chooser. **Voice mode,
+image generation, artifacts/canvas, memory across chats and syncing with claude.ai or
+chatgpt.com** belong to the subscription apps and accounts, not to the APIs AskCtrl uses (and the
+subscriptions can't be used through an API key). **A share sheet**: Phosh has none, so "Share"
+copies the chat as Markdown or exports a file. **Being the default app** for a file type makes no
+sense for a chat client (it opens files only to attach them), so there is no "Use as default"
+row; it is offered in "Open with" for images, PDFs and text. **Hiding from screenshots and the app
+switcher** (Android's secure flag) doesn't exist on Phosh. Answers keep coming in while AskCtrl is
+open in the background, but not after you close it.
+
+Building from source and testing: see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## The Ctrl series
 
@@ -172,28 +202,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Licence
+## License
 
 GPL-3.0-only.
-
-## Not possible on Phosh
-
-**Voice input** isn't included: the only local speech-to-text in the series is whisper.cpp inside
-RecorderCtrl, which has no way for another app to ask it for a transcript (`--record-for` only
-returns the audio file), and building whisper.cpp and a model into AskCtrl would make it many times
-bigger; use the on-screen keyboard (or dictate in RecorderCtrl and paste the transcript).
-**Taking a photo from the composer**: Phosh's file chooser (the portal) can't open the camera. With
-[CameraCtrl](https://github.com/VoidedKN0X/CameraCtrl-Linux) installed, the + menu has **Take a photo**: it
-opens CameraCtrl's viewfinder for one photo, which goes into the message and nowhere else (not into
-your photo library). Without CameraCtrl, take the photo with a camera app first and attach it from the
-file chooser. **Voice mode,
-image generation, artifacts/canvas, memory across chats and syncing with claude.ai or
-chatgpt.com** belong to the subscription apps and accounts, not to the APIs AskCtrl uses (and the
-subscriptions can't be used through an API key). **A share sheet**: Phosh has none, so "Share"
-copies the chat as Markdown or exports a file. **Being the default app** for a file type makes no
-sense for a chat client (it opens files only to attach them), so there is no "Use as default"
-row; it is offered in "Open with" for images, PDFs and text. **Hiding from screenshots and the app
-switcher** (Android's secure flag) doesn't exist on Phosh. Answers keep coming in while AskCtrl is
-open in the background, but not after you close it.
-
-Building from source and testing: see [DEVELOPMENT.md](DEVELOPMENT.md).
