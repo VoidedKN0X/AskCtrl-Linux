@@ -182,8 +182,11 @@ GPL-3.0-only.
 RecorderCtrl, which has no way for another app to ask it for a transcript (`--record-for` only
 returns the audio file), and building whisper.cpp and a model into AskCtrl would make it many times
 bigger; use the on-screen keyboard (or dictate in RecorderCtrl and paste the transcript).
-**Taking a photo from the composer**: Phosh's file chooser (the portal) can't open the camera, so
-take the photo with the camera app first and attach it from the file chooser. **Voice mode,
+**Taking a photo from the composer**: Phosh's file chooser (the portal) can't open the camera. With
+[CameraCtrl](https://github.com/VoidedKN0X/CameraCtrl-Linux) installed, the + menu has **Take a photo**: it
+opens CameraCtrl's viewfinder for one photo, which goes into the message and nowhere else (not into
+your photo library). Without CameraCtrl, take the photo with a camera app first and attach it from the
+file chooser. **Voice mode,
 image generation, artifacts/canvas, memory across chats and syncing with claude.ai or
 chatgpt.com** belong to the subscription apps and accounts, not to the APIs AskCtrl uses (and the
 subscriptions can't be used through an API key). **A share sheet**: Phosh has none, so "Share"

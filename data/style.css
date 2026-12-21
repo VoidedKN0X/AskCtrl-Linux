@@ -177,3 +177,6 @@ button.send-button.stop { background: var(--window-fg-color); color: var(--windo
 .attach-thumb { border-radius: 12px; }
 .attach-name { font-size: 9.75pt; font-weight: 600; }
 .usage-line { margin-top: -6px; margin-left: 8px; }
+/* Messages above the floating tab bar. */
+toastoverlay.above-bar > toast { margin-bottom: 76px; }
+toastoverlay.above-fab > toast { margin-bottom: 144px; }

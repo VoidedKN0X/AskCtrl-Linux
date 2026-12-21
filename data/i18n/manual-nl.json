@@ -334,5 +334,8 @@
 "{n} tokens": "{n} tokens",
 "{size} on disk, encrypted": "{size} op de schijf, versleuteld",
 "{to} answered after {from} declined.": "{to} antwoordde nadat {from} weigerde.",
-"The server's answer wasn't understood. Check the server's address.": "Het antwoord van de server was onbegrijpelijk. Controleer het adres van de server."
+"The server's answer wasn't understood. Check the server's address.": "Het antwoord van de server was onbegrijpelijk. Controleer het adres van de server.",
+"Take a photo": "Foto maken",
+"Couldn't open the camera": "Kon de camera niet openen",
+"Photo": "Foto"
 }

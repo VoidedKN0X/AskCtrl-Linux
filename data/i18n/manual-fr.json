@@ -334,5 +334,8 @@
 "{n} tokens": "{n} tokens",
 "{size} on disk, encrypted": "{size} sur le disque, chiffré",
 "{to} answered after {from} declined.": "{to} a répondu après le refus de {from}.",
-"The server's answer wasn't understood. Check the server's address.": "La réponse du serveur n'a pas été comprise. Vérifiez l'adresse du serveur."
+"The server's answer wasn't understood. Check the server's address.": "La réponse du serveur n'a pas été comprise. Vérifiez l'adresse du serveur.",
+"Take a photo": "Prendre une photo",
+"Couldn't open the camera": "Impossible d'ouvrir l'appareil photo",
+"Photo": "Photo"
 }

@@ -47,7 +47,7 @@ pub fn open_target(win: &Window, target: &str) {
             chats::set_search(rest);
         }
         "send" => chat::new_chat_and_send(win, rest),
-        "regen" | "prev" | "stop" | "menu" => chat::test_action(head),
+        "regen" | "prev" | "stop" | "menu" | "photo" | "attachmenu" => chat::test_action(head),
         "edit" | "model" | "web" | "say" | "attach" => chat::test_action(&format!("{head}:{rest}")),
         "you" => you::open(win),
         "settings" => settings::open(win),

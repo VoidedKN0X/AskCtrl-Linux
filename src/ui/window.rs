@@ -110,12 +110,26 @@ impl Window {
             self.0.nav.pop_to_page(&first);
         }
     }
+    /// Messages sit above the floating tab bar while the tabs show, not on it.
+    fn lift_toasts(&self) {
+        let home = self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home");
+        // On Chats the "New chat" button floats above the bar: the message goes above that too.
+        let fab = home && self.0.tabs.borrow().as_ref().and_then(|s| s.visible_child_name()).is_some_and(|n| n == "chats");
+        for (class, on) in [("above-bar", home && !fab), ("above-fab", fab)] {
+            if on {
+                self.0.toasts.add_css_class(class);
+            } else {
+                self.0.toasts.remove_css_class(class);
+            }
+        }
+    }
     pub fn toast(&self, t: &str) {
         // A long text wraps (a toast wider than the phone would stick out of the window).
         let toast = adw::Toast::new("");
         let label = gtk::Label::builder().label(t).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(34).justify(gtk::Justification::Center).build();
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
+        self.lift_toasts();
         self.0.toasts.add_toast(toast);
     }
     pub fn set_tabs(&self, s: Option<adw::ViewStack>) {

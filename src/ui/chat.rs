@@ -342,6 +342,11 @@ pub fn attach_file(path: &std::path::Path) -> Result<Attachment, String> {
     Ok(Attachment { blob, name, mime, size: bytes.len() as u64, kind })
 }
 
+/// CameraCtrl, when it is installed: it takes one photo for another app (`--take-photo FILE`).
+fn camera_program() -> Option<std::path::PathBuf> {
+    glib::find_program_in_path("cameractrl")
+}
+
 fn thumbnail(a: &Attachment) -> Option<gdk::Texture> {
     if let Some(t) = THUMBS.with(|t| t.borrow().get(&a.blob).cloned()) {
         return Some(t);
@@ -461,6 +466,21 @@ pub fn test_action(what: &str) {
                 pg.regenerate(&a.id, None);
             }
         }
+        // Opens the composer's "+" menu, as a tap on it does.
+        ("attachmenu", _) => {
+            let mut stack: Vec<gtk::Widget> = vec![pg.nav.clone().upcast()];
+            while let Some(w) = stack.pop() {
+                if let Some(m) = w.downcast_ref::<gtk::MenuButton>().filter(|m| m.has_css_class("composer-button")) {
+                    m.popup();
+                    break;
+                }
+                let mut c = w.first_child();
+                while let Some(x) = c {
+                    c = x.next_sibling();
+                    stack.push(x);
+                }
+            }
+        }
         // Opens the header's "More" menu, as a tap on it does.
         ("menu", _) => {
             let mut stack: Vec<gtk::Widget> = vec![pg.nav.clone().upcast()];
@@ -533,6 +553,7 @@ pub fn test_action(what: &str) {
             pg.send();
         }
         ("attach", path) => pg.add_attachment(std::path::Path::new(&path)),
+        ("photo", _) => pg.take_photo(),
         _ => {}
     }
 }
@@ -1339,6 +1360,46 @@ impl Page {
         });
     }
 
+    /// Opens CameraCtrl for one photo ("Use photo" or "Retake" there) and attaches it. The photo is
+    /// written to AskCtrl's own cache folder only, and deleted from there once it is in the chat.
+    fn take_photo(self: &Rc<Self>) {
+        let Some(program) = camera_program() else { return };
+        if self.pending.borrow().len() >= 20 {
+            self.win.toast(t("Up to 20 attachments per message"));
+            return;
+        }
+        let dir = glib::user_cache_dir().join("askctrl").join("camera");
+        let _ = std::fs::create_dir_all(&dir);
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
+        }
+        let file = dir.join(format!("photo-{}.jpg", new_id()));
+        let args = [program.as_os_str(), std::ffi::OsStr::new("--take-photo"), file.as_os_str()];
+        let Ok(child) = gio::Subprocess::newv(&args, gio::SubprocessFlags::NONE) else {
+            self.win.toast(t("Couldn't open the camera"));
+            return;
+        };
+        crate::ui::lock::expect_return();
+        let pg = Rc::downgrade(self);
+        child.clone().wait_async(gio::Cancellable::NONE, move |_| {
+            let _keep = &child;
+            // No file: the photo was cancelled there.
+            let taken = std::fs::metadata(&file).is_ok_and(|m| m.len() > 0);
+            if let (Some(pg), true) = (pg.upgrade(), taken) {
+                match attach_file(&file) {
+                    Ok(mut a) => {
+                        a.name = format!("{}.jpg", t("Photo"));
+                        pg.pending.borrow_mut().push(a);
+                        pg.refresh_pending();
+                    }
+                    Err(e) => pg.win.toast(&e),
+                }
+            }
+            let _ = std::fs::remove_file(&file);
+        });
+    }
+
     fn attach_menu(self: &Rc<Self>) -> gtk::Popover {
         let pop = gtk::Popover::new();
         let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -1350,6 +1411,20 @@ impl Page {
                 p.popdown();
                 if let Some(pg) = pg.upgrade() {
                     pg.pick_files(what);
+                }
+            });
+            b.append(&btn);
+        }
+        // With CameraCtrl installed: one photo straight from its viewfinder (the file chooser can't
+        // open a camera on Phosh).
+        if camera_program().is_some() {
+            let btn = gtk::Button::builder().css_classes(["flat"]).build();
+            btn.set_child(Some(&adw::ButtonContent::builder().icon_name("camera-photo-symbolic").label(t("Take a photo")).halign(gtk::Align::Start).can_shrink(true).build()));
+            let (pg, p) = (Rc::downgrade(self), pop.clone());
+            btn.connect_clicked(move |_| {
+                p.popdown();
+                if let Some(pg) = pg.upgrade() {
+                    pg.take_photo();
                 }
             });
             b.append(&btn);
