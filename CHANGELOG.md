@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.9 (2026-12-22)
+
+close AskCtrl halfway an answer and it finishes that answer in the background, saves it and tells you with a notification (without any of its text). Tap it to open the chat.
+
 ## v1.0.8 (2026-12-22)
 
 If the keyring does not answer at start, the app no longer makes a new key in place of the one your saved data is sealed with; it waits and tries again next time.
