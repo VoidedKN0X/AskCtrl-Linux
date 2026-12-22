@@ -337,5 +337,8 @@
 "{n} searches": "{n} zoekopdrachten",
 "{n} tokens": "{n} tokens",
 "{size} on disk, encrypted": "{size} op de schijf, versleuteld",
-"{to} answered after {from} declined.": "{to} antwoordde nadat {from} weigerde."
+"{to} answered after {from} declined.": "{to} antwoordde nadat {from} weigerde.",
+"Your answer is ready": "Je antwoord is klaar",
+"The answer didn't come through": "Het antwoord is niet doorgekomen",
+"Open AskCtrl to read it.": "Open AskCtrl om het te lezen."
 }

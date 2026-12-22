@@ -2,6 +2,7 @@
 // The shared blurbar.rs is identical in every Ctrl app; not every app uses all of it.
 #[allow(dead_code)]
 pub mod blurbar;
+pub mod away;
 pub mod release;
 #[cfg(feature = "testhooks")]
 pub mod soak;
@@ -55,6 +56,9 @@ pub fn open_target(win: &Window, target: &str) {
         "provider" => providers::open_provider(win, rest),
         "about-you" => settings::open_about_you(win),
         "app-lock" => lock::pin_request(win, lock::Request::Enable, || {}),
+        // As the window manager closes it.
+        #[cfg(feature = "testhooks")]
+        "close" => gtk::prelude::GtkWindowExt::close(win.widget()),
         "demo" => chats::demo(win),
         "theme" => {
             let p = crate::data::prefs::update(|p| p.theme = rest.to_string());

@@ -337,5 +337,8 @@
 "{n} searches": "{n} recherches",
 "{n} tokens": "{n} tokens",
 "{size} on disk, encrypted": "{size} sur le disque, chiffré",
-"{to} answered after {from} declined.": "{to} a répondu après le refus de {from}."
+"{to} answered after {from} declined.": "{to} a répondu après le refus de {from}.",
+"Your answer is ready": "Votre réponse est prête",
+"The answer didn't come through": "La réponse n'est pas arrivée",
+"Open AskCtrl to read it.": "Ouvrez AskCtrl pour la lire."
 }

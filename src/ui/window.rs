@@ -39,10 +39,10 @@ impl Window {
             .height_request(294)
             .content(&toasts)
             .build();
-        win.connect_close_request(|_| {
+        win.connect_close_request(|w| {
             crate::ui::lock::on_background();
             crate::ui::chat::save_drafts();
-            gtk::glib::Propagation::Proceed
+            crate::ui::away::on_close(w)
         });
         win.connect_is_active_notify(|w| {
             if w.is_active() {
@@ -89,6 +89,7 @@ impl Window {
         CURRENT.with(|c| c.borrow().clone())
     }
     pub fn present(&self) {
+        crate::ui::away::on_back();
         self.0.win.present();
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {

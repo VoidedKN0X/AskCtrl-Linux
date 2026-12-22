@@ -139,7 +139,8 @@ copies the chat as Markdown or exports a file. **Being the default app** for a f
 sense for a chat client (it opens files only to attach them), so there is no "Use as default"
 row; it is offered in "Open with" for images, PDFs and text. **Hiding from screenshots and the app
 switcher** (Android's secure flag) doesn't exist on Phosh. Answers keep coming in while AskCtrl is
-open in the background, but not after you close it.
+open in the background, and when you close it halfway an answer: it then finishes that answer without
+a window, saves it, tells you with a notification (without any of its text) and ends.
 
 Building from source and testing: see [DEVELOPMENT.md](DEVELOPMENT.md).
 

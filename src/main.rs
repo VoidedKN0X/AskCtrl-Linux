@@ -86,6 +86,7 @@ fn main() -> gtk::glib::ExitCode {
         let a = app.clone();
         quit.connect_activate(move |_, _| a.quit());
         app.add_action(&quit);
+        ui::away::init(app);
         app.set_accels_for_action("app.quit", &["<Control>q"]);
         let new = gio::SimpleAction::new("new-chat", None);
         let a = app.clone();

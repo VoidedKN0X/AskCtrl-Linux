@@ -55,6 +55,11 @@ pub fn generating(conv: &str) -> Option<String> {
     GENS.with(|g| g.borrow().get(conv).map(|x| x.node.clone()))
 }
 
+/// Whether an answer is being written in any chat.
+pub fn any_generating() -> bool {
+    GENS.with(|g| !g.borrow().is_empty())
+}
+
 fn live_of(conv: &str) -> Option<Rc<RefCell<Live>>> {
     GENS.with(|g| g.borrow().get(conv).map(|x| x.live.clone()))
 }
@@ -250,6 +255,7 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
                         store::save(&c);
                     }
                     refresh_pages(&conv);
+                    crate::ui::away::answered(&conv, true);
                     return;
                 }
                 Ev::Error(e) => {
@@ -268,6 +274,7 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
                         store::save(&c);
                     }
                     refresh_pages(&conv);
+                    crate::ui::away::answered(&conv, false);
                     return;
                 }
             }
