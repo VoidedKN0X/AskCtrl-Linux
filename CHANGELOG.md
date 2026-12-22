@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.7 (2026-12-22)
+
+Tapping the tab you are already on scrolls its list back to the top.
+
 ## v1.0.6 (2026-12-21)
 
 With CameraCtrl installed, the + menu in a chat has Take a photo: the photo goes straight into your message and is not saved anywhere else. Messages now sit above the tab bar and the New chat button instead of on top of them.
