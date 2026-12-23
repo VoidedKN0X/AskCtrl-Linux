@@ -104,7 +104,8 @@ fn empty(dir: &Path, keep: &[&str]) -> bool {
     ok
 }
 
-/// Chats with their attachments, and projects. The settings and API keys stay.
+/// Chats with their attachments, and projects. The settings and API keys stay: the dialog says so, and
+/// the phone's own password is asked first.
 fn erase() -> bool {
     empty(&store::dir().join("chats"), &[]) & empty(&store::dir().join("blobs"), &[]) & gone(&store::dir().join("projects.sealed")) & empty(&gtk::glib::user_cache_dir().join("askctrl"), &[])
 }
