@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-23)
+
+"Forgot PIN?" now erases everything AskCtrl keeps on this phone (chats, projects, API keys, usage counts, settings) and says exactly what goes, as on Android; cut off halfway, it finishes at the next start.
+
 ## v1.0.10 (2026-12-23)
 
 "Forgot PIN?" now deletes your chats and projects first and takes the app lock off last. If AskCtrl is closed halfway, it finishes the reset the next time it opens. It asks twice before it starts. Your settings and API keys stay, as before.
