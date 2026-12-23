@@ -85,7 +85,7 @@ On the phone:
 
 ```sh
 sudo apk add gtk4.0 libadwaita gnome-keyring
-tar xzf AskCtrl-Linux-1.0.0-aarch64-alpine.tar.gz && cd AskCtrl-Linux-1.0.0-aarch64-alpine
+tar xzf AskCtrl-Linux-<version>-aarch64-alpine.tar.gz && cd AskCtrl-Linux-<version>-aarch64-alpine
 sh install.sh
 ```
 

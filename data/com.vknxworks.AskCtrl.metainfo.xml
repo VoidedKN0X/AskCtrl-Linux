@@ -13,16 +13,46 @@
   </developer>
   <description>
     <p>AskCtrl is an AI chat client: talk to Claude (Anthropic), OpenAI's models or any OpenAI-compatible server such as Ollama, OpenRouter, llama.cpp, vLLM or LM Studio, with your own API keys.</p>
+    <p xml:lang="nl">AskCtrl is een AI-chatapp: praat met Claude (Anthropic), de modellen van OpenAI of elke server die met OpenAI compatibel is, zoals Ollama, OpenRouter, llama.cpp, vLLM of LM Studio, met je eigen API-sleutels.</p>
+    <p xml:lang="fr">AskCtrl est un client de chat IA : discutez avec Claude (Anthropic), les modèles d'OpenAI ou tout serveur compatible OpenAI comme Ollama, OpenRouter, llama.cpp, vLLM ou LM Studio, avec vos propres clés API.</p>
+    <p xml:lang="de">AskCtrl ist ein KI-Chat: Sprich mit Claude (Anthropic), den Modellen von OpenAI oder jedem OpenAI-kompatiblen Server wie Ollama, OpenRouter, llama.cpp, vLLM oder LM Studio, mit deinen eigenen API-Schlüsseln.</p>
     <p>The providers' APIs are billed per token, separately from a Claude or ChatGPT subscription. You need an API key with credit on the account, or a server of your own.</p>
+    <p xml:lang="nl">De API's van de aanbieders worden per token afgerekend, los van een abonnement op Claude of ChatGPT. Je hebt een API-sleutel met tegoed nodig, of een eigen server.</p>
+    <p xml:lang="fr">Les API des fournisseurs sont facturées au token, séparément d'un abonnement Claude ou ChatGPT. Il vous faut une clé API avec du crédit, ou un serveur à vous.</p>
+    <p xml:lang="de">Die APIs der Anbieter werden pro Token abgerechnet, getrennt von einem Claude- oder ChatGPT-Abo. Du brauchst einen API-Schlüssel mit Guthaben oder einen eigenen Server.</p>
     <p>Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>Chats with a model picker per chat and streaming answers</li>
+      <li xml:lang="nl">Chats met een modelkeuze per chat en antwoorden die live binnenkomen</li>
+      <li xml:lang="fr">Discussions avec choix du modèle par discussion et réponses en continu</li>
+      <li xml:lang="de">Chats mit Modellauswahl pro Chat und Antworten, die live eintreffen</li>
       <li>Markdown, thinking and web search</li>
+      <li xml:lang="nl">Markdown, nadenken en zoeken op het web</li>
+      <li xml:lang="fr">Markdown, réflexion et recherche sur le web</li>
+      <li xml:lang="de">Markdown, Nachdenken und Websuche</li>
       <li>Attachments: pictures, PDFs and text files</li>
+      <li xml:lang="nl">Bijlagen: afbeeldingen, pdf's en tekstbestanden</li>
+      <li xml:lang="fr">Pièces jointes : images, PDF et fichiers texte</li>
+      <li xml:lang="de">Anhänge: Bilder, PDFs und Textdateien</li>
       <li>Projects and custom instructions</li>
+      <li xml:lang="nl">Projecten en eigen instructies</li>
+      <li xml:lang="fr">Projets et instructions personnalisées</li>
+      <li xml:lang="de">Projekte und eigene Anweisungen</li>
       <li>A usage and cost counter, and prompt caching</li>
+      <li xml:lang="nl">Een teller voor verbruik en kosten, en promptcaching</li>
+      <li xml:lang="fr">Un compteur d'utilisation et de coût, et la mise en cache des prompts</li>
+      <li xml:lang="de">Ein Zähler für Verbrauch und Kosten sowie Prompt-Caching</li>
       <li>History kept offline and encrypted at rest; API keys only in the keyring</li>
+      <li xml:lang="nl">Geschiedenis offline en versleuteld bewaard; API-sleutels alleen in de sleutelbos</li>
+      <li xml:lang="fr">Historique conservé hors ligne et chiffré ; clés API uniquement dans le trousseau</li>
+      <li xml:lang="de">Verlauf offline und verschlüsselt gespeichert; API-Schlüssel nur im Schlüsselbund</li>
       <li>App lock, in English, Dutch, French and German</li>
+      <li xml:lang="nl">App-vergrendeling, in het Engels, Nederlands, Frans en Duits</li>
+      <li xml:lang="fr">Verrouillage de l'app, en anglais, néerlandais, français et allemand</li>
+      <li xml:lang="de">App-Sperre, auf Englisch, Niederländisch, Französisch und Deutsch</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.AskCtrl.desktop</launchable>
