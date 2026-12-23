@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-23)
+
+"Forgot PIN?" now deletes your chats and projects first and takes the app lock off last. If AskCtrl is closed halfway, it finishes the reset the next time it opens. It asks twice before it starts. Your settings and API keys stay, as before.
+
 ## v1.0.9 (2026-12-22)
 
 close AskCtrl halfway an answer and it finishes that answer in the background, saves it and tells you with a notification (without any of its text). Tap it to open the chat.
