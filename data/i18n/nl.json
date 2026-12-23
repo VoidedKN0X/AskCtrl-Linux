@@ -1,4 +1,5 @@
 {
+"GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "GOOGLE-VRIJ · ZONDER TELEMETRIE · AARCH64",
 "A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock.": "Een bestand met je instellingen, servers, prijzen, eigen instructies en projecten. Nooit een API-sleutel, een chat of je app-vergrendeling.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan.",
 "A project keeps related chats together, with instructions every chat in it follows (who you are, the tone, what to focus on) and its own model if you like.": "Een project houdt chats die bij elkaar horen samen, met instructies die elke chat erin volgt (wie je bent, de toon, waar het om draait) en desgewenst een eigen model.",
@@ -340,5 +341,11 @@
 "{to} answered after {from} declined.": "{to} antwoordde nadat {from} weigerde.",
 "Your answer is ready": "Je antwoord is klaar",
 "The answer didn't come through": "Het antwoord is niet doorgekomen",
-"Open AskCtrl to read it.": "Open AskCtrl om het te lezen."
+"Open AskCtrl to read it.": "Open AskCtrl om het te lezen.",
+"Continue": "Doorgaan",
+"Delete and reset?": "Wissen en resetten?",
+"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
+"Delete and reset": "Wissen en resetten",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
+"Something went wrong": "Er ging iets mis"
 }

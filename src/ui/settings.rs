@@ -98,7 +98,10 @@ fn fill(win: &Window, body: &gtk::Box) {
     // Custom instructions.
     let g = Group::new(Some(t("Custom instructions")));
     let w = win.clone();
-    let sub = if p.about_you.trim().is_empty() { t("Not set").to_string() } else { p.about_you.lines().next().unwrap_or("").chars().take(60).collect() };
+    let sub = if p.about_you.trim().is_empty() { t("Not set").to_string() } else { {
+        let line = p.about_you.lines().next().unwrap_or("");
+        line.chars().take(60).collect::<String>().trim_end().to_string() + if line.chars().count() > 60 { "…" } else { "" }
+    } };
     g.add(&widgets::nav_row(t("About you"), Some(&sub), Some("askctrl-person-symbolic"), move || open_about_you(&w)));
     body.append(&g.root);
 

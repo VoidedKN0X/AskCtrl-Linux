@@ -1,4 +1,5 @@
 {
+"GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · AARCH64",
 "A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock.": "Un fichier avec vos réglages, serveurs, prix, instructions personnalisées et projets. Jamais une clé API, une discussion ou votre verrouillage.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte.",
 "A project keeps related chats together, with instructions every chat in it follows (who you are, the tone, what to focus on) and its own model if you like.": "Un projet regroupe des discussions liées, avec des instructions que chacune suit (qui vous êtes, le ton, l'essentiel) et, si vous le souhaitez, son propre modèle.",
@@ -50,11 +51,11 @@
 "Back up to a file": "Sauvegarder dans un fichier",
 "Backup and restore": "Sauvegarde et restauration",
 "Cancel": "Annuler",
-"Change app PIN": "Modifier le code PIN de l’appli",
+"Change app PIN": "Modifier le code PIN",
 "Chats": "Discussions",
 "Chats on this phone": "Discussions sur ce téléphone",
 "Chats, projects and attachments are encrypted (AES-256-GCM) with a key kept in the keyring, and never leave the phone except to the provider you send them to.": "Les discussions, projets et pièces jointes sont chiffrés (AES-256-GCM) avec une clé du trousseau, et ne quittent le téléphone que vers le fournisseur à qui vous les envoyez.",
-"Choose an app PIN": "Choisir un code PIN d’appli",
+"Choose an app PIN": "Choisir un code PIN",
 "Claude and OpenAI search the web when it helps": "Claude et OpenAI cherchent sur le web quand c'est utile",
 "Claude models, through the Claude API": "Les modèles Claude, via l'API Claude",
 "Claude's current models take no temperature; it's sent to OpenAI and your own servers only. Thinking effort trades depth for time and cost; \"Model default\" lets the model decide.": "Les modèles Claude actuels n'acceptent pas de température ; elle n'est envoyée qu'à OpenAI et à vos serveurs. L'effort de réflexion échange profondeur contre temps et coût ; « Par défaut du modèle » laisse le modèle décider.",
@@ -340,5 +341,11 @@
 "{to} answered after {from} declined.": "{to} a répondu après le refus de {from}.",
 "Your answer is ready": "Votre réponse est prête",
 "The answer didn't come through": "La réponse n'est pas arrivée",
-"Open AskCtrl to read it.": "Ouvrez AskCtrl pour la lire."
+"Open AskCtrl to read it.": "Ouvrez AskCtrl pour la lire.",
+"Continue": "Continuer",
+"Delete and reset?": "Supprimer et réinitialiser ?",
+"This can't be undone. Your phone may ask for its password first.": "Cette action est irréversible. Votre téléphone demandera peut-être d'abord son mot de passe.",
+"Delete and reset": "Supprimer et réinitialiser",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
+"Something went wrong": "Une erreur est survenue"
 }

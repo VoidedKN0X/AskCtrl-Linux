@@ -77,6 +77,7 @@ pub fn lock_now() {
 }
 
 fn unlocked(win: &Window) {
+    crate::data::reset::cancel();
     SHOWN.with(|s| s.set(false));
     win.pop_to_root();
     win.show_root();
@@ -100,6 +101,8 @@ fn pad(title: &str) -> Rc<Pad> {
     root.set_valign(gtk::Align::Center);
     root.set_halign(gtk::Align::Center);
     root.set_margin_top(24);
+    root.set_margin_start(20);
+    root.set_margin_end(20);
     root.set_margin_bottom(24);
     let badge = gtk::Image::builder().icon_name("system-lock-screen-symbolic").pixel_size(30).css_classes(["hero"]).halign(gtk::Align::Center).build();
     badge.set_size_request(72, 72);
@@ -247,6 +250,9 @@ pub fn lock_screen(win: &Window) {
         if lock::biometric_enabled() && lock::pin_required() { t("Enter your PIN. It's needed after a restart and every 72 hours.").into() } else { t("Enter your PIN").into() }
     });
     p.set_message(&normal(), false);
+    if crate::data::reset::failed() {
+        p.set_message(t("Not everything could be deleted, so the app lock stays on. Try again."), true);
+    }
     p.show_dots(lock::pin_length());
     let checking = Rc::new(Cell::new(false));
     let submit: Rc<dyn Fn()> = {
@@ -352,30 +358,26 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
         win,
         t("Forgot your PIN?"),
         Some(t("The PIN can't be recovered. AskCtrl will delete your chats and projects and turn the app lock off; your settings and API keys stay. If your phone has a fingerprint set up, you'll confirm with it first.")),
-        t("Delete chats and reset"),
+        t("Continue"),
         true,
         move || {
-            let (win, p) = (win2.clone(), p.clone());
-            rt::spawn_local(async move {
-                // Only the phone's owner may reset it: the phone's own password, through its polkit prompt.
-                if !crate::data::guard::phone_password().await {
-                    p.set_message(t("Couldn't show the screen lock prompt"), true);
-                    return;
-                }
-                forget_everything();
-                SHOWN.with(|s| s.set(false));
-                win.pop_to_root();
-                win.show_root();
+            let p = p.clone();
+            crate::ui::widgets::confirm(&win2, t("Delete and reset?"), Some(t("This can't be undone. Your phone may ask for its password first.")), t("Delete and reset"), true, move || {
+                let p = p.clone();
+                rt::spawn_local(async move {
+                    // Only the phone's owner may reset it: the phone's own password, through its polkit prompt.
+                    if !crate::data::guard::phone_password().await {
+                        p.set_message(t("Couldn't show the screen lock prompt"), true);
+                        return;
+                    }
+                    crate::ui::chat::stop_all();
+                    // Everything is deleted at the next start, which is now (reset.rs).
+                    crate::data::reset::start();
+                    p.set_message(t("Something went wrong"), true);
+                });
             });
         },
     );
-}
-
-/// "Forgot PIN?": what the lock kept private goes (your chats and projects), then the lock.
-pub fn forget_everything() {
-    crate::ui::chat::stop_all();
-    crate::data::store::delete_all();
-    lock::disable();
 }
 
 // ---------------------------------------------------------------- PIN screens

@@ -46,7 +46,11 @@ pub fn tab(win: &Window) -> gtk::Widget {
                 if !pr.model.is_empty() {
                     sub = format!("{sub} · {}", providers::short_model(&pr.model));
                 }
-                let first_line = pr.instructions.lines().next().unwrap_or("").chars().take(80).collect::<String>();
+                let line = pr.instructions.lines().next().unwrap_or("");
+                let mut first_line = line.chars().take(80).collect::<String>().trim_end().to_string();
+                if line.chars().count() > 80 {
+                    first_line.push('…');
+                }
                 if !first_line.is_empty() {
                     sub = format!("{sub}\n{first_line}");
                 }

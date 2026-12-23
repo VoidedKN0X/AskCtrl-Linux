@@ -1,4 +1,5 @@
 {
+"GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "GOOGLE-FREI · OHNE TELEMETRIE · AARCH64",
 "A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock.": "Eine Datei mit deinen Einstellungen, Servern, Preisen, eigenen Anweisungen und Projekten. Nie ein API-Schlüssel, ein Chat oder deine App-Sperre.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und schalte dann das Entsperren per Fingerabdruck wieder ein.",
 "A project keeps related chats together, with instructions every chat in it follows (who you are, the tone, what to focus on) and its own model if you like.": "Ein Projekt hält zusammengehörige Chats zusammen, mit Anweisungen, denen jeder Chat darin folgt (wer du bist, der Ton, worauf es ankommt), und auf Wunsch einem eigenen Modell.",
@@ -340,5 +341,11 @@
 "{to} answered after {from} declined.": "{to} hat geantwortet, nachdem {from} abgelehnt hat.",
 "Your answer is ready": "Deine Antwort ist da",
 "The answer didn't come through": "Die Antwort kam nicht durch",
-"Open AskCtrl to read it.": "Öffne AskCtrl, um sie zu lesen."
+"Open AskCtrl to read it.": "Öffne AskCtrl, um sie zu lesen.",
+"Continue": "Weiter",
+"Delete and reset?": "Löschen und zurücksetzen?",
+"This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Handy fragt vielleicht zuerst nach seinem Passwort.",
+"Delete and reset": "Zurücksetzen",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal.",
+"Something went wrong": "Etwas ist schiefgelaufen"
 }
