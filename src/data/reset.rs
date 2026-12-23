@@ -1,24 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! "Forgot PIN?": everything behind the lock goes first, the app lock last.
+//! "Forgot PIN?": everything AskCtrl keeps on this phone goes first, the app lock last.
 //!
 //! That a reset has started is written down first, in a file that survives AskCtrl being killed, and
 //! AskCtrl starts again: nothing of the old run (open connections, copies in memory) can write anything
 //! back. The erasing happens at that start, before a window shows, and is done again at the next one
-//! if it was cut off. The lock is only taken off when everything is gone. Only AskCtrl's own files and
-//! keyring items are touched.
+//! if it was cut off. The lock is only taken off when everything is gone. Then AskCtrl starts once more,
+//! as if it was just installed. Only AskCtrl's own files and keyring items are touched.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::data::{guard, lock, prefs, store};
+use crate::data::{guard, lock};
 
 const MARKER: &str = "reset-started";
+/// The keyring items that are the app lock itself: they go with the lock, after everything else.
+const LOCK_ITEMS: [&str; 3] = ["lock-mark", "lock-pepper", "lock-biometric"];
 /// The last try left something behind (the lock screen says so).
 static FAILED: AtomicBool = AtomicBool::new(false);
 
 /// Where the lock's own state is.
 fn dir() -> PathBuf {
-    prefs::dir()
+    gtk::glib::user_config_dir().join(crate::folder())
 }
 
 /// Makes a new or removed file in [dir] survive a power cut.
@@ -35,10 +37,12 @@ fn test_kill(step: &str) {
     }
 }
 
-/// This program, also while an update is replacing its file.
-fn exe() -> String {
+/// Starts AskCtrl again in this process's place, also while an update is replacing its file. Only
+/// returns when that didn't work.
+fn restart(args: impl Iterator<Item = std::ffi::OsString>) {
+    use std::os::unix::process::CommandExt;
     let own = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
-    own.strip_suffix(" (deleted)").map(str::to_string).unwrap_or(own)
+    let _ = std::process::Command::new(own.strip_suffix(" (deleted)").unwrap_or(&own)).args(args).exec();
 }
 
 /// Writes down that everything has to go, and starts AskCtrl again to do it. Only returns when that
@@ -49,8 +53,12 @@ pub fn start() {
     }
     sync_dir(&dir());
     test_kill("started");
-    use std::os::unix::process::CommandExt;
-    let _ = std::process::Command::new(exe()).exec();
+    crate::ui::chat::stop_all();
+    // What was just asked of other programs (take back a notification) is on its way before AskCtrl ends.
+    if let Ok(bus) = gtk::gio::bus_get_sync(gtk::gio::BusType::Session, gtk::gio::Cancellable::NONE) {
+        let _ = bus.flush_sync(gtk::gio::Cancellable::NONE);
+    }
+    restart(std::iter::empty());
     let _ = std::fs::remove_file(dir().join(MARKER));
 }
 
@@ -69,7 +77,8 @@ pub fn failed() -> bool {
 
 /// At the start, before anything else: finishes a reset that was started. Without one, nothing.
 pub fn finish() {
-    if !dir().join(MARKER).exists() {
+    let marker = dir().join(MARKER);
+    if !marker.exists() {
         return;
     }
     if !erase() {
@@ -79,13 +88,12 @@ pub fn finish() {
     test_kill("erased");
     lock::disable();
     test_kill("unlocked");
-    let _ = std::fs::remove_file(dir().join(MARKER));
+    let _ = std::fs::remove_file(&marker);
     sync_dir(&dir());
-}
-
-/// Deletes one file. True when it isn't there any more.
-fn gone(file: &Path) -> bool {
-    std::fs::remove_file(file).is_ok() || !file.exists()
+    if !marker.exists() {
+        // Nothing read before this is left in memory.
+        restart(std::env::args_os().skip(1));
+    }
 }
 
 /// Deletes what is in [dir] except [keep]. True when nothing else is left.
@@ -104,10 +112,34 @@ fn empty(dir: &Path, keep: &[&str]) -> bool {
     ok
 }
 
-/// Chats with their attachments, and projects. The settings and API keys stay: the dialog says so, and
-/// the phone's own password is asked first.
+/// Deletes every keyring item of ours except the lock's. True when the keyring answered and none is left.
+async fn forget_items() -> bool {
+    let work = async {
+        let kr = oo7::Keyring::new().await.ok()?;
+        let _ = kr.unlock().await;
+        for i in kr.search_items(&std::collections::HashMap::from([("application", crate::app_id())])).await.ok()? {
+            let kind = i.attributes().await.ok()?.remove("kind").unwrap_or_default();
+            if !LOCK_ITEMS.contains(&kind.as_str()) {
+                i.delete().await.ok()?;
+            }
+        }
+        Some(())
+    };
+    tokio::time::timeout(std::time::Duration::from_secs(15), work).await.ok().flatten().is_some()
+}
+
+/// Everything AskCtrl keeps on this phone, except the lock.
 fn erase() -> bool {
-    empty(&store::dir().join("chats"), &[]) & empty(&store::dir().join("blobs"), &[]) & gone(&store::dir().join("projects.sealed")) & empty(&gtk::glib::user_cache_dir().join("askctrl"), &[])
+    // Its entries for the login and for NtfyCtrl, so neither starts it any more.
+    let config = gtk::glib::user_config_dir();
+    let _ = std::fs::remove_file(config.join("autostart/com.vknxworks.AskCtrl.Background.desktop"));
+    let _ = std::fs::remove_file(config.join("ntfyctrl/apps.d").join(format!("{}.json", crate::app_id())));
+    // Passwords are in the keyring itself, so the lock stays when it doesn't answer.
+    let mut ok = crate::rt::rt().block_on(forget_items());
+    ok &= empty(&gtk::glib::user_config_dir().join(crate::folder()), &["lock.json", MARKER]);
+    ok &= empty(&gtk::glib::user_data_dir().join(crate::folder()), &[]);
+    ok &= empty(&gtk::glib::user_cache_dir().join(crate::folder()), &[]);
+    ok
 }
 
 #[cfg(test)]
@@ -120,7 +152,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("own/art")).unwrap();
         std::fs::create_dir_all(d.join("other")).unwrap();
-        for f in ["own/lock.json", "own/art/a.bin", "own/x.json", "other/kept.txt"] {
+        for f in ["own/lock.json", "own/art/a.bin", "own/settings.json", "other/kept.txt"] {
             std::fs::write(d.join(f), "x").unwrap();
         }
         std::os::unix::fs::symlink(d.join("other"), d.join("own/link")).unwrap();

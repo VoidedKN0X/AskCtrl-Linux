@@ -63,8 +63,8 @@ server of your own.
 - **API keys only in the keyring** (gnome-keyring via the Secret Service), never in a file, never
   logged, only sent to their own provider. "Test the connection" checks a key for free.
 - The Ctrl series' standard parts: **app lock** (PIN with PBKDF2 and a keyring pepper, fingerprint
-  through fprintd, lock again after 0/1/5/15/60 minutes or at restart, "Forgot PIN?" deletes the
-  chats), theme System/Light/Dark/Black, **Colour from wallpaper** (the phone's accent colour, on by
+  through fprintd, lock again after 0/1/5/15/60 minutes or at restart, "Forgot PIN?" erases
+  everything AskCtrl keeps here, after the phone's password), theme System/Light/Dark/Black, **Colour from wallpaper** (the phone's accent colour, on by
   default), Reduce transparency, settings **backup and restore** (JSON: settings, servers, prices,
   instructions and projects; never keys or chats), You page, haptics.
 - `.desktop` actions **New chat**, **Projects**, **Usage**; opens images, PDFs and text files.

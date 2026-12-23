@@ -44,7 +44,6 @@
 "At Anthropic's list prices, cache reads and writes and web searches ($10 per 1000) included. Your invoice at console.anthropic.com is what counts.": "Aux prix catalogue d'Anthropic, lectures et écritures du cache et recherches web (10 $ les 1000) comprises. Seule votre facture sur console.anthropic.com fait foi.",
 "At OpenAI's list prices for the models AskCtrl knows; cached input counted at the full input price. Your invoice at platform.openai.com is what counts.": "Aux prix catalogue d'OpenAI pour les modèles qu'AskCtrl connaît ; l'entrée en cache est comptée au prix plein. Seule votre facture sur platform.openai.com fait foi.",
 "At least {a0} digits, different from your phone's PIN.": "Au moins {a0} chiffres, différent du code PIN de votre téléphone.",
-"At least {a0} digits, different from your phone's PIN. If you forget it, AskCtrl will have to delete your chats.": "Au moins {a0} chiffres, différent du code PIN de votre téléphone. Si vous l'oubliez, AskCtrl devra supprimer vos discussions.",
 "At least {a0} digits, separate from your phone's PIN": "Au moins {a0} chiffres, distinct du code PIN de votre téléphone",
 "Attach": "Joindre",
 "Back": "Retour",
@@ -266,7 +265,6 @@
 "Text files can be up to 1 MB": "Les fichiers texte peuvent faire jusqu'à 1 Mo",
 "That isn't an AskCtrl backup": "Ce n'est pas une sauvegarde AskCtrl",
 "The API key was refused. Check it in Settings > Providers.": "La clé API a été refusée. Vérifiez-la dans Réglages > Fournisseurs.",
-"The PIN can't be recovered. AskCtrl will delete your chats and projects and turn the app lock off; your settings and API keys stay. If your phone has a fingerprint set up, you'll confirm with it first.": "Le code PIN ne peut pas être récupéré. AskCtrl supprimera vos discussions et projets et désactivera le verrouillage ; vos réglages et clés API restent. Si votre téléphone a une empreinte enregistrée, vous confirmerez d'abord avec elle.",
 "The PINs didn't match. Start again.": "Les codes PIN ne correspondent pas. Recommencez.",
 "The address must start with http:// or https://": "L'adresse doit commencer par http:// ou https://",
 "The answer reached the length limit (Settings > Answers > Maximum length).": "La réponse a atteint la longueur maximale (Réglages > Réponses > Longueur maximale).",
@@ -343,9 +341,11 @@
 "The answer didn't come through": "La réponse n'est pas arrivée",
 "Open AskCtrl to read it.": "Ouvrez AskCtrl pour la lire.",
 "Continue": "Continuer",
-"Delete and reset?": "Supprimer et réinitialiser ?",
-"This can't be undone. Your phone may ask for its password first.": "Cette action est irréversible. Votre téléphone demandera peut-être d'abord son mot de passe.",
-"Delete and reset": "Supprimer et réinitialiser",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
-"Something went wrong": "Une erreur est survenue"
+"Something went wrong": "Une erreur est survenue",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, AskCtrl erases:\n\n• your chats, projects and attachments\n• your saved API keys\n• your \"About you\" text\n• usage counts\n• AskCtrl's other settings\n\nYour accounts at the providers stay as they are. AskCtrl then starts again, as if it was just installed. You'll confirm with your phone's password first.": "Le code PIN ne peut pas être récupéré. Le verrouillage de l'app ne peut disparaître qu'avec tout ce qu'il protège. Sur ce téléphone, AskCtrl efface :\n\n• vos discussions, projets et pièces jointes\n• vos clés API enregistrées\n• votre texte « À propos de vous »\n• les compteurs d'utilisation\n• les autres réglages de AskCtrl\n\nVos comptes chez les fournisseurs restent tels quels. AskCtrl redémarre ensuite, comme après l'installation. Vous confirmerez d'abord avec le mot de passe de votre téléphone.",
+"This can't be undone. AskCtrl starts again, as if it was just installed.": "C'est irréversible. AskCtrl redémarre comme après l'installation.",
+"Erase it for good?": "Effacer définitivement ?",
+"Erase everything": "Tout effacer",
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in AskCtrl.": "Au moins {a0} chiffres, différent du code PIN de votre téléphone. Si vous l'oubliez, la seule solution est de tout effacer dans AskCtrl."
 }

@@ -44,7 +44,6 @@
 "At Anthropic's list prices, cache reads and writes and web searches ($10 per 1000) included. Your invoice at console.anthropic.com is what counts.": "Tegen de catalogusprijzen van Anthropic, met cache-lezen en -schrijven en zoekopdrachten op het web ($10 per 1000). Je factuur op console.anthropic.com is wat telt.",
 "At OpenAI's list prices for the models AskCtrl knows; cached input counted at the full input price. Your invoice at platform.openai.com is what counts.": "Tegen de catalogusprijzen van OpenAI voor de modellen die AskCtrl kent; invoer uit de cache telt aan de volle invoerprijs. Je factuur op platform.openai.com is wat telt.",
 "At least {a0} digits, different from your phone's PIN.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon.",
-"At least {a0} digits, different from your phone's PIN. If you forget it, AskCtrl will have to delete your chats.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Als je ze vergeet, moet AskCtrl je chats wissen.",
 "At least {a0} digits, separate from your phone's PIN": "Minstens {a0} cijfers, los van de pincode van je telefoon",
 "Attach": "Bijvoegen",
 "Back": "Terug",
@@ -266,7 +265,6 @@
 "Text files can be up to 1 MB": "Tekstbestanden mogen tot 1 MB groot zijn",
 "That isn't an AskCtrl backup": "Dat is geen back-up van AskCtrl",
 "The API key was refused. Check it in Settings > Providers.": "De API-sleutel werd geweigerd. Controleer ze in Instellingen > Providers.",
-"The PIN can't be recovered. AskCtrl will delete your chats and projects and turn the app lock off; your settings and API keys stay. If your phone has a fingerprint set up, you'll confirm with it first.": "De pincode kan niet hersteld worden. AskCtrl wist je chats en projecten en zet de app-vergrendeling uit; je instellingen en API-sleutels blijven. Als je telefoon een vingerafdruk heeft, bevestig je eerst daarmee.",
 "The PINs didn't match. Start again.": "De pincodes kwamen niet overeen. Begin opnieuw.",
 "The address must start with http:// or https://": "Het adres moet beginnen met http:// of https://",
 "The answer reached the length limit (Settings > Answers > Maximum length).": "Het antwoord bereikte de maximale lengte (Instellingen > Antwoorden > Maximale lengte).",
@@ -343,9 +341,11 @@
 "The answer didn't come through": "Het antwoord is niet doorgekomen",
 "Open AskCtrl to read it.": "Open AskCtrl om het te lezen.",
 "Continue": "Doorgaan",
-"Delete and reset?": "Wissen en resetten?",
-"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
-"Delete and reset": "Wissen en resetten",
 "Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
-"Something went wrong": "Er ging iets mis"
+"Something went wrong": "Er ging iets mis",
+"The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, AskCtrl erases:\n\n• your chats, projects and attachments\n• your saved API keys\n• your \"About you\" text\n• usage counts\n• AskCtrl's other settings\n\nYour accounts at the providers stay as they are. AskCtrl then starts again, as if it was just installed. You'll confirm with your phone's password first.": "De pincode kan niet worden hersteld. De app-vergrendeling kan alleen weg samen met alles wat ze beschermt. Op deze telefoon wist AskCtrl:\n\n• je chats, projecten en bijlagen\n• je bewaarde API-sleutels\n• je tekst bij \"Over jou\"\n• de verbruikstellers\n• de andere instellingen van AskCtrl\n\nJe accounts bij de aanbieders blijven zoals ze zijn. Daarna start AskCtrl opnieuw, alsof het net geïnstalleerd is. Je bevestigt eerst met het wachtwoord van je telefoon.",
+"This can't be undone. AskCtrl starts again, as if it was just installed.": "Dit kan niet ongedaan gemaakt worden. AskCtrl start opnieuw, alsof het net geïnstalleerd is.",
+"Erase it for good?": "Definitief wissen?",
+"Erase everything": "Alles wissen",
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in AskCtrl.": "Minstens {a0} cijfers, anders dan de pincode van je telefoon. Vergeet je ze, dan kun je alleen verder door alles in AskCtrl te wissen."
 }
