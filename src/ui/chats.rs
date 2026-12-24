@@ -162,7 +162,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
         move || {
             widgets::clear(&body);
             if !store::available() {
-                body.append(&widgets::empty("dialog-password-symbolic", t("The keyring is locked"), Some(t("AskCtrl keeps your chats encrypted with a key in the keyring. Unlock the keyring (log in again) and open AskCtrl again."))));
+                let b = gtk::Button::builder().label(t("Try again")).halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+                b.connect_clicked(|_| crate::data::keys::try_now());
+                body.append(&widgets::empty("dialog-password-symbolic", t("Your chats can't be opened now"), Some(t("This phone's keyring isn't answering, and it keeps the key to your chats. Nothing is lost: they come back by themselves when the keyring answers."))));
+                body.append(&b);
                 return;
             }
             let q = search.text().to_string();

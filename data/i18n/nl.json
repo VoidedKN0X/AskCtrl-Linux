@@ -1,4 +1,11 @@
 {
+"Your chats can't be opened now": "Je chats kunnen nu niet worden geopend",
+"This phone's keyring isn't answering, and it keeps the key to your chats. Nothing is lost: they come back by themselves when the keyring answers.": "De sleutelbos van deze telefoon antwoordt niet, en die bewaart de sleutel van je chats. Er is niets verloren: ze komen vanzelf terug als de sleutelbos antwoordt.",
+"This phone's keyring isn't answering, so chats can't be saved now. Try again in a moment.": "De sleutelbos van deze telefoon antwoordt niet, dus chats kunnen nu niet worden bewaard. Probeer het zo opnieuw.",
+"This phone's keyring isn't answering, so your API key can't be read. It's still there. Try again.": "De sleutelbos van deze telefoon antwoordt niet, dus je API-sleutel kan niet worden gelezen. Hij is er nog. Probeer het opnieuw.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "De sleutelbos van deze telefoon antwoordde niet, dus de vergrendeling staat nog aan. Probeer het opnieuw.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Wat deze telefoon bewaarde om je pincode mee te controleren is weg, dus geen enkele pincode kan nog worden gecontroleerd. Je pincode is niet fout. Met \"Pincode vergeten?\" begin je opnieuw.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "De sleutelbos van deze telefoon antwoordde niet, dus de pincode kon niet worden gecontroleerd. Probeer het opnieuw.",
 "GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "GOOGLE-VRIJ · ZONDER TELEMETRIE · AARCH64",
 "A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock.": "Een bestand met je instellingen, servers, prijzen, eigen instructies en projecten. Nooit een API-sleutel, een chat of je app-vergrendeling.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan.",

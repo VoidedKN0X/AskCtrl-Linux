@@ -46,6 +46,7 @@ impl Window {
         });
         win.connect_is_active_notify(|w| {
             if w.is_active() {
+                crate::data::keys::try_now();
                 crate::ui::lock::on_foreground();
             } else {
                 crate::ui::lock::on_background();
@@ -177,6 +178,7 @@ impl Window {
 
     /// Builds the first screen (and the lock screen over it when the app lock is on).
     pub fn start(&self) {
+        crate::data::store::ask();
         // For tests on a device: ASKCTRL_IMPORT=export.json applies a backup (as Restore does, without asking).
         if let Some(text) = crate::hook!("ASKCTRL_IMPORT").ok().and_then(|f| std::fs::read_to_string(f).ok()) {
             if let Ok(e) = crate::data::backup::parse(&text) {

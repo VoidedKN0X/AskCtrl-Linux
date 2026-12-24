@@ -34,8 +34,6 @@ pub struct Project {
 #[derive(Default)]
 struct State {
     loaded: bool,
-    /// The keyring couldn't give the key: nothing can be read or saved.
-    locked: bool,
     chats: Vec<Conversation>,
     projects: Vec<Project>,
 }
@@ -62,25 +60,23 @@ fn safe(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
+/// None: the keyring doesn't answer; nothing can be read or saved then.
 fn key() -> Option<[u8; 32]> {
-    keys::get(keys::HISTORY, true)
+    if keys::silent() { None } else { keys::get(keys::HISTORY, true).ok().flatten() }
 }
 
 pub fn now() -> i64 {
     gtk::glib::real_time() / 1_000_000
 }
 
-/// Loads everything (once). False when the keyring can't be used.
+/// Loads everything (once). False when the keyring doesn't answer; tried again next time.
 pub fn load() -> bool {
     if STATE.with(|s| s.borrow().loaded) {
-        return !STATE.with(|s| s.borrow().locked);
+        return true;
     }
     let Some(k) = key() else {
-        STATE.with(|s| {
-            let mut s = s.borrow_mut();
-            s.loaded = true;
-            s.locked = true;
-        });
+        // It answered at the start, but not now: asked again by itself.
+        ask();
         return false;
     };
     let mut chats = vec![];
@@ -97,11 +93,15 @@ pub fn load() -> bool {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.loaded = true;
-        s.locked = false;
         s.chats = chats;
         s.projects = projects;
     });
     true
+}
+
+/// Asks the keyring for the key; the lists fill in when it answers late.
+pub fn ask() {
+    keys::start(|| notify("all"));
 }
 
 pub fn available() -> bool {

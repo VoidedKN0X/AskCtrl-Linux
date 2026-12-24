@@ -1,4 +1,11 @@
 {
+"Your chats can't be opened now": "Vos discussions ne peuvent pas être ouvertes pour le moment",
+"This phone's keyring isn't answering, and it keeps the key to your chats. Nothing is lost: they come back by themselves when the keyring answers.": "Le trousseau de clés de ce téléphone ne répond pas, et il garde la clé de vos discussions. Rien n'est perdu : elles reviennent toutes seules dès qu'il répond.",
+"This phone's keyring isn't answering, so chats can't be saved now. Try again in a moment.": "Le trousseau de clés de ce téléphone ne répond pas, les discussions ne peuvent donc pas être enregistrées pour le moment. Réessayez dans un instant.",
+"This phone's keyring isn't answering, so your API key can't be read. It's still there. Try again.": "Le trousseau de clés de ce téléphone ne répond pas, votre clé API ne peut donc pas être lue. Elle est toujours là. Réessayez.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le verrouillage est donc toujours actif. Réessayez.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Ce que ce téléphone gardait pour vérifier votre code a disparu : aucun code ne peut plus être vérifié. Votre code n'est pas faux. « Code PIN oublié ? » permet de recommencer.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le code PIN n'a donc pas pu être vérifié. Réessayez.",
 "GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · AARCH64",
 "A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock.": "Un fichier avec vos réglages, serveurs, prix, instructions personnalisées et projets. Jamais une clé API, une discussion ou votre verrouillage.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte.",

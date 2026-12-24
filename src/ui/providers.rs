@@ -91,7 +91,7 @@ pub fn refresh_lists(win: &Window) {
             }
             let id = p.id.clone();
             let r = rt::run(async move {
-                let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&id)).await.ok().flatten() else { return Err(String::new()) };
+                let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&id)).await.unwrap_or(Ok(None)).ok().flatten() else { return Err(String::new()) };
                 api::list_models(&ep).await.map_err(|e| e.message)
             })
             .await;
@@ -161,7 +161,7 @@ pub fn open_provider(win: &Window, id: &str) {
         rt::spawn_local(async move {
             let id3 = id.clone();
             let r = rt::run(async move {
-                let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&id3)).await.ok().flatten() else { return Err(None) };
+                let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&id3)).await.unwrap_or(Ok(None)).ok().flatten() else { return Err(None) };
                 api::list_models(&ep).await.map_err(Some)
             })
             .await;

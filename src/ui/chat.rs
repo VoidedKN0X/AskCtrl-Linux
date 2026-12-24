@@ -185,9 +185,13 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
     let (tx, rx) = async_channel::unbounded::<Ev>();
     let provider_s = provider.to_string();
     let task = rt::rt().spawn(async move {
-        let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&provider_s)).await.ok().flatten() else {
-            let _ = tx.send(Ev::Error(ApiError { status: 0, kind: "no_provider".into(), message: String::new() })).await;
-            return;
+        let ep = match tokio::task::spawn_blocking(move || providers::endpoint(&provider_s)).await.unwrap_or(Ok(None)) {
+            Ok(Some(ep)) => ep,
+            r => {
+                let kind = if r.is_err() { "keyring" } else { "no_provider" };
+                let _ = tx.send(Ev::Error(ApiError { status: 0, kind: kind.into(), message: String::new() })).await;
+                return;
+            }
         };
         // Attachments: opened (decrypted) here, off the main thread.
         let turns: Vec<Turn> = path
@@ -261,7 +265,7 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
                 Ev::Error(e) => {
                     GENS.with(|g| g.borrow_mut().remove(&conv));
                     let l = live.borrow().clone();
-                    let msg = if e.kind == "no_provider" { t("This chat's provider is gone. Pick another model.").to_string() } else { error_text(&e, &model) };
+                    let msg = if e.kind == "no_provider" { t("This chat's provider is gone. Pick another model.").to_string() } else if e.kind == "keyring" { t("This phone's keyring isn't answering, so your API key can't be read. It's still there. Try again.").to_string() } else { error_text(&e, &model) };
                     if let Some(mut c) = store::chat(&conv) {
                         if let Some(n) = c.node_mut(&node_id) {
                             n.text = l.text;
@@ -1276,7 +1280,7 @@ impl Page {
             return;
         }
         if !store::available() {
-            self.win.toast(t("The keyring is locked, so chats can't be saved. Unlock it and try again."));
+            self.win.toast(t("This phone's keyring isn't answering, so chats can't be saved now. Try again in a moment."));
             return;
         }
         let parent = self.conv.borrow().path().last().map(|n| n.id.clone());

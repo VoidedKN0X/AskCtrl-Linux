@@ -48,9 +48,11 @@ pub fn ready(id: &str) -> bool {
 }
 
 /// The endpoint to call, with the key from the keyring (call off the main thread the first time).
-pub fn endpoint(id: &str) -> Option<Endpoint> {
-    let p = get(id)?;
-    Some(Endpoint { kind: p.kind, base_url: p.base_url, key: keys::secret(&p.id) })
+/// Err: the keyring didn't answer, so the key isn't known.
+pub fn endpoint(id: &str) -> Result<Option<Endpoint>, ()> {
+    let Some(p) = get(id) else { return Ok(None) };
+    let key = keys::secret(&p.id)?;
+    Ok(Some(Endpoint { kind: p.kind, base_url: p.base_url, key }))
 }
 
 /// The models to offer for a provider: its fetched list, or the known ones, plus the ones you typed.

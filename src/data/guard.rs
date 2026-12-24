@@ -124,22 +124,77 @@ pub enum Secret {
     Delete,
 }
 
-/// The keyring item (application=`app_id`, kind=`kind`) read, written or deleted.
+/// One keyring request at a time: the start of the app asks for several things at once (the data
+/// key, the sign-in, the lock's state), each with an unlock of its own.
+static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+/// The keyring's password prompt was closed, or nobody answered it: it isn't brought up again until
+/// the keyring was unlocked some other way or [ask_again].
+static DECLINED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// How long one request may take, and how long the keyring's password prompt may stay up.
+const ANSWER_WAIT: Duration = Duration::from_secs(15);
+const PROMPT_WAIT: Duration = Duration::from_secs(120);
+
+/// You did something that needs the keyring (signing in, "Try again"): it may show its password
+/// prompt once more.
+pub fn ask_again() {
+    DECLINED.store(false, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// The keyring item (application=`app_id`, kind=`kind`) read, written or deleted; one request
+/// after another.
 /// Get: Ok(Some(bytes)), or Ok(None) when the keyring answered and has no such item. Put and
 /// Delete: Ok(None) when done. Err: the keyring didn't answer or refused.
 pub async fn keyring(app_id: &str, kind: &str, what: Secret) -> Result<Option<Vec<u8>>, ()> {
-    let a = attrs(app_id, kind);
-    let kr = oo7::Keyring::new().await.map_err(|_| ())?;
-    kr.unlock().await.ok();
-    match what {
-        Secret::Get => match kr.search_items(&a).await.map_err(|_| ())?.first() {
-            Some(i) => Ok(Some(i.secret().await.map_err(|_| ())?.to_vec())),
-            None => Ok(None),
-        },
-        Secret::Put { label, value } => kr.create_item(&label, &a, value, true).await.map(|_| None).map_err(|_| ()),
-        Secret::PutNew { label, value } => kr.create_item(&label, &a, value, false).await.map(|_| None).map_err(|_| ()),
-        Secret::Delete => kr.delete(&a).await.map(|_| None).map_err(|_| ()),
+    keyring_of(app_id, kind, None, what).await
+}
+
+/// [keyring] for an app that keeps several items of one kind: `of` says which one, as in
+/// ("account", "alice@example.org").
+pub async fn keyring_of(app_id: &str, kind: &str, of: Option<(&'static str, &str)>, what: Secret) -> Result<Option<Vec<u8>>, ()> {
+    use std::sync::atomic::Ordering::SeqCst;
+    let _one = ONE.lock().await;
+    let mut a = attrs(app_id, kind);
+    if let Some((name, value)) = of {
+        a.insert(name, value.to_string());
     }
+    let open = async {
+        let kr = oo7::Keyring::new().await.map_err(|_| ())?;
+        let locked = kr.is_locked().await.map_err(|_| ())?;
+        Ok::<_, ()>((kr, locked))
+    };
+    let (kr, locked) = tokio::time::timeout(ANSWER_WAIT, open).await.map_err(|_| ())??;
+    if locked {
+        // Set before the prompt, so it also counts when the caller stops waiting for it.
+        if DECLINED.swap(true, SeqCst) {
+            return Err(());
+        }
+        // It may also be unlocked by another app's prompt (or the login) while this one is up.
+        let elsewhere = async {
+            loop {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                if matches!(kr.is_locked().await, Ok(false)) {
+                    break;
+                }
+            }
+        };
+        tokio::select! {
+            r = tokio::time::timeout(PROMPT_WAIT, kr.unlock()) => r.map_err(|_| ())?.map_err(|_| ())?,
+            _ = elsewhere => {}
+        }
+    }
+    DECLINED.store(false, SeqCst);
+    let ask = async {
+        match what {
+            Secret::Get => match kr.search_items(&a).await.map_err(|_| ())?.first() {
+                Some(i) => Ok(Some(i.secret().await.map_err(|_| ())?.to_vec())),
+                None => Ok(None),
+            },
+            Secret::Put { label, value } => kr.create_item(&label, &a, value, true).await.map(|_| None).map_err(|_| ()),
+            Secret::PutNew { label, value } => kr.create_item(&label, &a, value, false).await.map(|_| None).map_err(|_| ()),
+            Secret::Delete => kr.delete(&a).await.map(|_| None).map_err(|_| ()),
+        }
+    };
+    tokio::time::timeout(ANSWER_WAIT, ask).await.map_err(|_| ())?
 }
 
 /// Runs a keyring call on a thread and a small runtime of its own, so it works from any thread
@@ -167,8 +222,8 @@ fn kr_put(app_id: &str, kind: &str, label: &str, value: Vec<u8>) -> bool {
     block(app_id, kind, Secret::Put { label: label.to_string(), value }).is_ok()
 }
 
-fn kr_delete(app_id: &str, kind: &str) {
-    let _ = block(app_id, kind, Secret::Delete);
+fn kr_delete(app_id: &str, kind: &str) -> bool {
+    block(app_id, kind, Secret::Delete).is_ok()
 }
 
 /// What the keyring remembers about an app's lock, next to what the app keeps in its own files.
@@ -196,23 +251,27 @@ pub fn mark_save(app_id: &str, m: &Mark) -> bool {
     kr_put(app_id, MARK, "App lock state", serde_json::to_vec(m).unwrap_or_default())
 }
 
-/// The lock was turned off (with the PIN, or by "Forgot PIN?").
-pub fn mark_clear(app_id: &str) {
-    kr_delete(app_id, MARK);
+/// The lock was turned off (with the PIN, or by "Forgot PIN?"). Call it before the app's own files
+/// of the lock go. False: the keyring didn't answer, so the lock has to stay as it is; without its
+/// files it would come back at the next start with no PIN that opens it.
+#[must_use]
+pub fn mark_clear(app_id: &str) -> bool {
+    kr_delete(app_id, MARK)
 }
 
 /// The 32 bytes mixed into the key made from the PIN. `create`: make them when there are none.
 /// None: there are none (or the keyring didn't answer); a PIN stored with a pepper can't be
 /// checked then.
-pub fn pepper(app_id: &str, create: bool) -> Option<[u8; 32]> {
-    match kr_get(app_id, PEPPER) {
-        Ok(Some(v)) => <[u8; 32]>::try_from(v.as_slice()).ok(),
-        Ok(None) if create => {
+pub fn pepper(app_id: &str, create: bool) -> Result<Option<[u8; 32]>, ()> {
+    match kr_get(app_id, PEPPER)? {
+        Some(v) => Ok(<[u8; 32]>::try_from(v.as_slice()).ok()),
+        None if create => {
             let mut p = [0u8; 32];
-            std::io::Read::read_exact(&mut std::fs::File::open("/dev/urandom").ok()?, &mut p).ok()?;
-            kr_put(app_id, PEPPER, "App lock pepper", p.to_vec()).then_some(p)
+            let mut random = std::fs::File::open("/dev/urandom").map_err(|_| ())?;
+            std::io::Read::read_exact(&mut random, &mut p).map_err(|_| ())?;
+            if kr_put(app_id, PEPPER, "App lock pepper", p.to_vec()) { Ok(Some(p)) } else { Err(()) }
         }
-        _ => None,
+        None => Ok(None),
     }
 }
 
