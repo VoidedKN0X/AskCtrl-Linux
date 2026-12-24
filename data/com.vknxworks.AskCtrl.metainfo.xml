@@ -94,6 +94,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.12" date="2026-12-24">
+      <description>
+        <p>When this phone's keyring is slow or doesn't answer, AskCtrl says so, waits for it and shows your chats by itself. Nothing is replaced or written unencrypted because of that, and your API keys stay.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/AskCtrl-Linux/releases/tag/v1.0.12</url>
+    </release>
     <release version="1.0.11" date="2026-12-23">
       <description>
         <p>"Forgot PIN?" now erases everything AskCtrl keeps on this phone (chats, projects, API keys, usage counts, settings) and says exactly what goes, as on Android; cut off halfway, it finishes at the next start.</p>

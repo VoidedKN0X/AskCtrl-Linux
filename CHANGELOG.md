@@ -4,6 +4,13 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-24)
+
+when this phone's keyring is slow or doesn't answer, AskCtrl says so, waits for it and shows your chats by itself. Nothing is replaced or written unencrypted because of that, and your API keys stay.
+Fixed: a PIN that couldn't be checked no longer counts as a wrong one, and the app says so.
+Fixed: turning the app lock off can no longer leave a lock that no PIN opens.
+Fixed: the wait after wrong PINs goes on while the app is closed, and doesn't start again.
+
 ## v1.0.11 (2026-12-23)
 
 "Forgot PIN?" now erases everything AskCtrl keeps on this phone (chats, projects, API keys, usage counts, settings) and says exactly what goes, as on Android; cut off halfway, it finishes at the next start.
