@@ -94,6 +94,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.14" date="2026-12-24">
+      <description>
+        <p>With the app lock on "As soon as you leave", opening a menu no longer locks AskCtrl. Leaving the app still does. The time away now also counts while the phone sleeps.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/AskCtrl-Linux/releases/tag/v1.0.14</url>
+    </release>
     <release version="1.0.13" date="2026-12-24">
       <description>
         <p>A long chat opens at its newest message. Tapping the tick beside the empty API key field no longer removes the saved key, and "Remove the key" is only shown when there is one. The titles in the chat list are easier to read.</p>

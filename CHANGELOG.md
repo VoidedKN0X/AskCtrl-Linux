@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-24)
+
+With the app lock on "As soon as you leave", opening a menu no longer locks AskCtrl. Leaving the app still does. The time away now also counts while the phone sleeps.
+
 ## v1.0.13 (2026-12-24)
 
 A long chat opens at its newest message. Tapping the tick beside the empty API key field no longer removes the saved key, and "Remove the key" is only shown when there is one. The titles in the chat list are easier to read.
