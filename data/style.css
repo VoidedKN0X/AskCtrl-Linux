@@ -117,7 +117,7 @@ button.fab { min-height: 52px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 
 /* The chat list. */
 .chat-list { padding: 4px 0; }
-.chat-list .row-button { padding: 10px 6px 10px 16px; border-radius: 22px; }
+.chat-list .row-button { padding: 10px 6px 10px 16px; border-radius: 22px; font-weight: 400; }
 .chat-row { padding-right: 4px; }
 .chat-title { font-weight: 600; }
 .chat-snippet { font-size: 9.75pt; color: var(--ctrl-muted); }

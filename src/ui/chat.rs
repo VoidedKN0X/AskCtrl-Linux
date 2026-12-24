@@ -768,7 +768,9 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
         page.scroller.vadjustment().connect_upper_notify(move |a| {
             if let Some(pg) = pg.upgrade() {
                 if pg.stick_bottom.get() {
-                    a.set_value(a.upper() - a.page_size());
+                    // After this layout: a value set in the middle of it isn't drawn until the next one.
+                    let a = a.clone();
+                    glib::idle_add_local_once(move || a.set_value(a.upper() - a.page_size()));
                 }
             }
         });

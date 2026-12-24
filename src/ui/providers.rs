@@ -131,12 +131,18 @@ pub fn open_provider(win: &Window, id: &str) {
         Kind::OpenAI => g.set_footer(Some(t("Create a key at platform.openai.com > API keys (it starts with sk-). You pay OpenAI per use; add credit there first."))),
         Kind::Compatible => g.set_footer(Some(t("Only if the server asks for one (OpenRouter does, a local Ollama doesn't)."))),
     }
+    let remove_row: std::rc::Rc<std::cell::RefCell<Option<adw::ActionRow>>> = Default::default();
     {
-        let (w, id, state, entry2) = (win.clone(), id.to_string(), state.clone(), entry.clone());
+        let (w, id, state, entry2, remove_row) = (win.clone(), id.to_string(), state.clone(), entry.clone(), remove_row.clone());
         entry.connect_apply(move |e| {
-            let key = e.text().to_string();
+            let key = e.text().trim().to_string();
+            // The field is emptied after saving but keeps its tick: tapping that must not take the
+            // saved key away.
+            if key.is_empty() {
+                return;
+            }
             e.set_text("");
-            let (w, id, state, entry2) = (w.clone(), id.clone(), state.clone(), entry2.clone());
+            let (w, id, state, entry2, remove_row) = (w.clone(), id.clone(), state.clone(), entry2.clone(), remove_row.clone());
             rt::spawn_local(async move {
                 let id2 = id.clone();
                 let ok = rt::run(async move { tokio::task::spawn_blocking(move || keys::set_secret(&id2, &key)).await.unwrap_or(false) }).await;
@@ -144,6 +150,9 @@ pub fn open_provider(win: &Window, id: &str) {
                     w.toast(t("Saved in the keyring"));
                     state.set_title(&status(&id, providers::kind(&id)));
                     entry2.set_title(t("Replace the saved key"));
+                    if let Some(r) = remove_row.borrow().as_ref() {
+                        r.set_visible(true);
+                    }
                 } else {
                     w.toast(t("Couldn't save the key: the keyring isn't available"));
                 }
@@ -179,18 +188,31 @@ pub fn open_provider(win: &Window, id: &str) {
         });
     }));
     let (w, id3) = (win.clone(), id.to_string());
-    g.add(&widgets::button_row(t("Remove the key"), None, Some("user-trash-symbolic"), move || {
+    let after = (state.clone(), entry.clone(), remove_row.clone());
+    let row = widgets::button_row(t("Remove the key"), None, Some("user-trash-symbolic"), move || {
+        let after = after.clone();
         let (w2, id4) = (w.clone(), id3.clone());
         widgets::confirm(&w, t("Remove this API key?"), Some(t("It's deleted from the keyring. Your chats stay.")), t("Remove"), true, move || {
+            let (state, entry, remove_row) = after.clone();
             let id5 = id4.clone();
             let (w3, id6) = (w2.clone(), id4.clone());
             rt::spawn_local(async move {
                 let _ = rt::run(async move { tokio::task::spawn_blocking(move || keys::set_secret(&id5, "")).await }).await;
-                let _ = id6;
+                state.set_title(&status(&id6, providers::kind(&id6)));
+                if !keys::has_secret(&id6) {
+                    entry.set_title(t("Paste your API key"));
+                    if let Some(r) = remove_row.borrow().as_ref() {
+                        r.set_visible(false);
+                    }
+                }
                 w3.toast(t("Removed"));
             });
         });
-    }));
+    });
+    // Only when there is a key to remove.
+    row.set_visible(keys::has_secret(id));
+    g.add(&row);
+    remove_row.replace(Some(row));
     body.append(&g.root);
 
     // Where it is.
