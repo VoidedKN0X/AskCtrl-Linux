@@ -37,8 +37,8 @@ impl Window {
             .default_height(800)
             .width_request(360)
             .height_request(294)
-            .content(&toasts)
             .build();
+        crate::ui::cover::install(&win, &toasts);
         win.connect_close_request(|w| {
             crate::ui::lock::on_background();
             crate::ui::chat::save_drafts();
@@ -91,13 +91,12 @@ impl Window {
     }
     pub fn present(&self) {
         crate::ui::away::on_back();
+        // Locked before it's on the screen again, not once it is.
+        crate::ui::lock::before_showing();
         self.0.win.present();
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {
         &self.0.win
-    }
-    pub fn nav(&self) -> &adw::NavigationView {
-        &self.0.nav
     }
     pub fn push(&self, p: &adw::NavigationPage) {
         self.0.nav.push(p);

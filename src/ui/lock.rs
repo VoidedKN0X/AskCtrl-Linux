@@ -13,11 +13,8 @@ pub use crate::data::away::expect_return;
 use crate::data::{away, lock, prefs};
 use crate::i18n::{f, t};
 use crate::rt;
+use crate::ui::cover::{self, own};
 use crate::ui::window::Window;
-
-thread_local! {
-    static SHOWN: Cell<bool> = const { Cell::new(false) };
-}
 
 fn timeout_ms() -> Option<i64> {
     prefs::load().lock_timeout_secs().map(|s| s * 1000)
@@ -34,12 +31,19 @@ pub fn on_background() {
     });
 }
 
+/// The window is about to come back on the screen: the lock covers it first.
+pub fn before_showing() {
+    if lock::enabled() && lock::is_open() && away::must_lock(timeout_ms()) {
+        lock_now();
+    }
+}
+
 pub fn on_foreground() {
     if lock::enabled() && lock::is_open() && away::must_lock(timeout_ms()) {
         lock_now();
     }
     away::here();
-    if lock::enabled() && !lock::is_open() && !SHOWN.with(|s| s.get()) {
+    if lock::enabled() && !lock::is_open() {
         if let Some(w) = Window::current() {
             lock_screen(&w);
         }
@@ -57,8 +61,7 @@ pub fn lock_now() {
 fn unlocked(win: &Window) {
     away::here();
     crate::data::reset::cancel();
-    SHOWN.with(|s| s.set(false));
-    win.pop_to_root();
+    cover::hide(win.widget());
     win.show_root();
     crate::ui::home::run_pending(win);
 }
@@ -243,7 +246,7 @@ fn watch_lockout(p: &Rc<Pad>, normal: Rc<dyn Fn() -> String>) {
 
 /// The lock screen over the whole app, until the PIN or a fingerprint unlocks it.
 pub fn lock_screen(win: &Window) {
-    if SHOWN.with(|s| s.replace(true)) {
+    if cover::shown(win.widget()) {
         return;
     }
     let p = pad(t("Locked"));
@@ -343,8 +346,7 @@ pub fn lock_screen(win: &Window) {
         forgot.connect_clicked(move |_| forgot_pin(&win, &p));
     }
     watch_lockout(&p, normal.clone());
-    let page = adw::NavigationPage::builder().title(t("Locked")).tag("lock").can_pop(false).child(&gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build()).build();
-    win.nav().push(&page);
+    cover::show(win.widget(), &gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build());
     p.root.grab_focus();
     // Offered straight away on every lock, once the window is on screen.
     if bio {
@@ -355,7 +357,7 @@ pub fn lock_screen(win: &Window) {
 
 fn forgot_pin(win: &Window, p: &Rc<Pad>) {
     let (win2, p) = (win.clone(), p.clone());
-    crate::ui::widgets::confirm(
+    own(|| crate::ui::widgets::confirm(
         win,
         t("Forgot your PIN?"),
         Some(t("The PIN can't be recovered. The app lock can only go together with everything it protects. On this phone, AskCtrl erases:\n\n• your chats, projects and attachments\n• your saved API keys\n• your \"About you\" text\n• usage counts\n• AskCtrl's other settings\n\nYour accounts at the providers stay as they are. AskCtrl then starts again, as if it was just installed. You'll confirm with your phone's password first.")),
@@ -363,7 +365,7 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
         true,
         move || {
             let p = p.clone();
-            crate::ui::widgets::confirm(&win2, t("Erase it for good?"), Some(t("This can't be undone. AskCtrl starts again, as if it was just installed.")), t("Erase everything"), true, move || {
+            own(|| crate::ui::widgets::confirm(&win2, t("Erase it for good?"), Some(t("This can't be undone. AskCtrl starts again, as if it was just installed.")), t("Erase everything"), true, move || {
                 let p = p.clone();
                 rt::spawn_local(async move {
                     // Only the phone's owner may reset it: the phone's own password, through its polkit prompt.
@@ -375,9 +377,9 @@ fn forgot_pin(win: &Window, p: &Rc<Pad>) {
                     crate::data::reset::start();
                     p.set_message(t("Something went wrong"), true);
                 });
-            });
+            }));
         },
-    );
+    ));
 }
 
 // ---------------------------------------------------------------- PIN screens

@@ -11,6 +11,7 @@ pub mod frametest;
 pub mod chat;
 pub mod chats;
 pub mod home;
+pub mod cover;
 pub mod lock;
 pub mod mdview;
 pub mod projects;
