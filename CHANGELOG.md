@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-24)
+
+A long chat opens at its newest message. Tapping the tick beside the empty API key field no longer removes the saved key, and "Remove the key" is only shown when there is one. The titles in the chat list are easier to read.
+
 ## v1.0.12 (2026-12-24)
 
 when this phone's keyring is slow or doesn't answer, AskCtrl says so, waits for it and shows your chats by itself. Nothing is replaced or written unencrypted because of that, and your API keys stay.
