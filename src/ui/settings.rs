@@ -133,16 +133,15 @@ fn fill(win: &Window, body: &gtk::Box) {
     let n = store::chats().len() as i64;
     let size = store::disk_usage();
     let g = Group::new(Some(t("Chats on this phone"))).with_footer(t("Chats, projects and attachments are encrypted (AES-256-GCM) with a key kept in the keyring, and never leave the phone except to the provider you send them to."));
-    g.add(&widgets::row(&crate::i18n::p("{n} chat", "{n} chats", n, &[]), Some(&f("{size} on disk, encrypted", &[("size", &format!("{:.1} MB", size as f64 / 1048576.0))])), Some("drive-harddisk-symbolic")));
+    // (Not "0 chats" while they can't be opened.)
+    let title = if store::available() { crate::i18n::p("{n} chat", "{n} chats", n, &[]) } else { t("Your chats can't be opened now").to_string() };
+    g.add(&widgets::row(&title, Some(&f("{size} on disk, encrypted", &[("size", &format!("{:.1} MB", size as f64 / 1048576.0))])), Some("drive-harddisk-symbolic")));
     let (w, b) = (win.clone(), body.clone());
     g.add(&widgets::button_row(t("Delete all chats"), Some(t("And their attachments. Projects stay.")), Some("user-trash-symbolic"), move || {
         let (w2, b2) = (w.clone(), b.clone());
         widgets::confirm(&w, t("Delete all chats?"), Some(t("Every chat and attachment is removed from this phone. This can't be undone.")), t("Delete all"), true, move || {
             crate::ui::chat::stop_all();
-            let projects = store::projects();
-            store::delete_all();
-            store::replace_projects(projects);
-            w2.toast(t("Deleted"));
+            w2.toast(if store::delete_chats() { t("Deleted") } else { t("Not everything could be deleted. Try again.") });
             refill(&w2, &b2);
         });
     }));
@@ -187,7 +186,7 @@ fn fill(win: &Window, body: &gtk::Box) {
         let w = win.clone();
         let fp2 = fp.clone();
         fp.connect_active_notify(move |r| {
-            widgets::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+            widgets::haptic(if r.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
             if r.is_active() == lock::biometric_enabled() {
                 return;
             }
@@ -241,6 +240,10 @@ fn backup_group(win: &Window) -> Group {
     let g = Group::new(Some(t("Backup and restore"))).with_footer(t("A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock."));
     let w = win.clone();
     g.add(&widgets::button_row(t("Back up to a file"), Some(t("Settings and projects")), Some("document-save-symbolic"), move || {
+        if !store::projects_known() {
+            projects_silent(&w, t("No backup was made"));
+            return;
+        }
         let (date, created) = today_stamp();
         let fd = gtk::FileDialog::builder().initial_name(format!("askctrl-backup-{date}.json")).build();
         crate::ui::lock::expect_return();
@@ -248,6 +251,10 @@ fn backup_group(win: &Window) -> Group {
         fd.save(Some(w.widget()), gtk::gio::Cancellable::NONE, move |r| {
             let Ok(file) = r else { return };
             let Some(path) = file.path() else { return };
+            if !store::projects_known() {
+                projects_silent(&w2, t("No backup was made"));
+                return;
+            }
             let text = backup::export(&prefs::load(), &store::projects(), created.clone());
             w2.toast(if std::fs::write(&path, text).is_ok() { t("Saved") } else { t("Couldn't write the file") });
         });
@@ -278,14 +285,28 @@ fn backup_group(win: &Window) -> Group {
     g
 }
 
+/// A backup without the projects, or one restored over projects that can't be read, would lose them.
+fn projects_silent(win: &Window, title: &str) {
+    let d = adw::AlertDialog::new(Some(title), Some(t("Your projects can't be read right now: this phone's keyring isn't answering, or their file can't be opened. Nothing was changed. Try again in a moment; if this keeps happening, restart the phone.")));
+    d.add_response("ok", t("OK"));
+    d.present(Some(win.widget()));
+}
+
 fn confirm_restore(win: &Window, e: backup::SettingsExport) {
+    if !store::projects_known() {
+        projects_silent(win, t("Nothing was restored"));
+        return;
+    }
     let body = f(
         "Made on {date}.\n\nProjects: {new} (replaces your {old})\n\nYour settings, servers and prices are replaced too. API keys, chats and the app lock stay as they are.",
         &[("date", &e.created.as_deref().map(|c| c.chars().take(10).collect::<String>()).unwrap_or_else(|| "?".into())), ("new", &e.projects.len()), ("old", &store::projects().len())],
     );
     let w = win.clone();
     widgets::confirm(win, t("Restore this backup?"), Some(&body), t("Restore"), false, move || {
-        store::replace_projects(e.projects.clone());
+        if !store::replace_projects(e.projects.clone()) {
+            projects_silent(&w, t("Nothing was restored"));
+            return;
+        }
         let p = prefs::update(|p| backup::apply_settings(p, &e.settings));
         crate::theme::apply(&p.theme);
         crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);

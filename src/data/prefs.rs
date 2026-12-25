@@ -122,7 +122,7 @@ pub fn dir() -> PathBuf {
     gtk::glib::user_config_dir().join(crate::folder())
 }
 
-fn path() -> PathBuf {
+pub fn path() -> PathBuf {
     dir().join("settings.json")
 }
 
@@ -133,7 +133,7 @@ thread_local! {
 
 /// Reads the settings file (any thread).
 pub fn read_file() -> Prefs {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::intact::load(&path())
 }
 
 pub fn load() -> Prefs {
@@ -145,21 +145,9 @@ pub fn load() -> Prefs {
     p
 }
 
-/// Writes a file atomically, readable only by you.
-pub fn write_private(path: &std::path::Path, bytes: &[u8]) -> bool {
-    use std::io::Write;
-    use std::os::unix::fs::OpenOptionsExt;
-    if let Some(d) = path.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
-    let tmp = path.with_extension("tmp");
-    let ok = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&tmp).and_then(|mut f| f.write_all(bytes).and_then(|_| f.sync_all())).is_ok();
-    ok && std::fs::rename(&tmp, path).is_ok()
-}
-
 pub fn save(p: &Prefs) {
     if let Ok(j) = serde_json::to_vec_pretty(p) {
-        write_private(&path(), &j);
+        let _ = crate::intact::write(&path(), &j);
     }
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
     let list: Vec<_> = WATCHERS.with(|w| {

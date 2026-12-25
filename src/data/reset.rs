@@ -139,7 +139,7 @@ fn erase() -> bool {
     let _ = std::fs::remove_file(config.join("ntfyctrl/apps.d").join(format!("{}.json", crate::app_id())));
     // Passwords are in the keyring itself, so the lock stays when it doesn't answer.
     let mut ok = crate::rt::rt().block_on(forget_items());
-    ok &= empty(&gtk::glib::user_config_dir().join(crate::folder()), &["lock.json", MARKER]);
+    ok &= empty(&gtk::glib::user_config_dir().join(crate::folder()), &["lock.json", "lock.json.copy", "lock.json.tries", "lock.json.writer", MARKER]);
     ok &= empty(&gtk::glib::user_data_dir().join(crate::folder()), &[]);
     ok &= empty(&gtk::glib::user_cache_dir().join(crate::folder()), &[]);
     ok

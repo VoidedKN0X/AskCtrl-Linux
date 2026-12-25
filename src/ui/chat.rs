@@ -948,7 +948,7 @@ impl Page {
                 }
                 let ok = pg.conv.borrow_mut().switch_sibling(&id, d);
                 if ok {
-                    widgets::haptic("button-pressed");
+                    widgets::haptic(crate::haptic::TOUCH);
                     pg.persist();
                     pg.reload();
                 }
@@ -1301,7 +1301,7 @@ impl Page {
         b.set_text("");
         self.pending.borrow_mut().clear();
         self.refresh_pending();
-        widgets::haptic("button-pressed");
+        widgets::haptic(crate::haptic::TOUCH);
         generate(&cid, &uid, &prov, &model);
         self.scroll_to_end();
     }

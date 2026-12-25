@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 
+use crate::i18n::{f, t};
 use crate::data::lock;
 
 #[derive(Clone)]
@@ -129,7 +130,7 @@ impl Window {
         let toast = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the screen,
         // too low for its lines, and the first and last line are cut off.
-        let chars = (34.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
+        let chars = (30.0 * 98304.0 / gtk::Settings::default().map_or(98304, |s| s.gtk_xft_dpi()).max(98304) as f64) as i32;
         let label = gtk::Label::builder().label(t).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(chars).justify(gtk::Justification::Center).build();
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
@@ -183,7 +184,7 @@ impl Window {
             if let Ok(e) = crate::data::backup::parse(&text) {
                 let p = crate::data::prefs::update(|p| crate::data::backup::apply_settings(p, &e.settings));
                 if !e.projects.is_empty() {
-                    crate::data::store::replace_projects(e.projects.clone());
+                    let _ = crate::data::store::replace_projects(e.projects.clone());
                 }
                 crate::theme::apply(&p.theme);
                 crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
@@ -193,6 +194,14 @@ impl Window {
         if lock::enabled() && !lock::is_open() {
             crate::ui::lock::lock_screen(self);
         }
+        // (The chats may be read only later, when the keyring answers.)
+        let w = self.0.win.downgrade();
+        crate::data::store::watch(&self.0.win, move |what| {
+            if let Some(win) = w.upgrade().filter(|_| what == "all") {
+                tell_unreadable(&win);
+            }
+        });
+        tell_unreadable(self.widget());
         // Long runs and large text (ASKCTRL_TEST_SOAK, ASKCTRL_TEST_FONT / CTRL_FONT_SCALE).
         #[cfg(feature = "testhooks")]
         {
@@ -214,4 +223,28 @@ impl Window {
             crate::ui::soak::start(&self.0.win, "ASKCTRL_TEST_SOAK", "ASKCTRL_TEST_FONT", steps);
         }
     }
+}
+
+/// Says once what of the app's own files couldn't be read.
+pub fn tell_unreadable(win: &impl IsA<gtk::Widget>) {
+    // Behind the app lock the note stays where it is: unlocking calls this again.
+    if win.as_ref().downcast_ref::<adw::ApplicationWindow>().is_some_and(crate::ui::cover::shown) {
+        return;
+    }
+    if crate::data::store::available() {
+        match crate::data::store::take_unopened() {
+            0 => {}
+            n => {
+                let d = adw::AlertDialog::new(Some(t("Some chats can't be opened")), Some(&f("Chats that are damaged, or that the key is gone of: {n}. They were not deleted, but AskCtrl can't show them.", &[("n", &n)])));
+                d.add_response("ok", t("OK"));
+                d.present(Some(win));
+            }
+        }
+    }
+    crate::ui::unreadable::tell(win, &[
+        (crate::data::store::projects_file(), t("Projects: some may be missing. Your chats are still there.")),
+        (crate::data::prefs::path(), t("Settings: some are back to what they were at the start. Check them.")),
+        (crate::data::usage::path(), t("Usage counts: some may be missing.")),
+        (crate::data::lock::lost_file(), t("App lock: what it saved was damaged, so the lock is off now. Set a PIN again.")),
+    ]);
 }

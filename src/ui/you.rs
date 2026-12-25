@@ -31,6 +31,11 @@ pub fn open(win: &Window) {
     let fill_count = {
         let count = count.clone();
         move || {
+            if !store::projects_known() {
+                // ("0 chats" would be wrong.)
+                count.set_label("");
+                return;
+            }
             let chats = store::chats().len() as i64;
             let projects = store::projects().len() as i64;
             count.set_label(&format!("{} · {}", p("{n} chat", "{n} chats", chats, &[]), p("{n} project", "{n} projects", projects, &[])));

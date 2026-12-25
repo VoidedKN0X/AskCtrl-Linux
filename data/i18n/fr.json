@@ -354,5 +354,22 @@
 "This can't be undone. AskCtrl starts again, as if it was just installed.": "C'est irréversible. AskCtrl redémarre comme après l'installation.",
 "Erase it for good?": "Effacer définitivement ?",
 "Erase everything": "Tout effacer",
-"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in AskCtrl.": "Au moins {a0} chiffres, différent du code PIN de votre téléphone. Si vous l'oubliez, la seule solution est de tout effacer dans AskCtrl."
+"At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in AskCtrl.": "Au moins {a0} chiffres, différent du code PIN de votre téléphone. Si vous l'oubliez, la seule solution est de tout effacer dans AskCtrl.",
+"Waiting for the keyring": "En attente du trousseau",
+"It isn't clear whether the app lock is on, because its file couldn't be read. This phone's keyring knows, and AskCtrl goes on by itself as soon as it answers.": "Impossible de savoir si le verrouillage de l'appli est activé, car son fichier n'a pas pu être lu. Le trousseau de ce téléphone le sait, et AskCtrl continue tout seul dès qu'il répond.",
+"Unlocked, but this couldn't be saved. Is this phone's storage full?": "Déverrouillé, mais cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
+"Something saved couldn't be read": "Quelque chose d'enregistré n'a pas pu être lu",
+"What couldn't be read was not deleted.": "Ce qui n'a pas pu être lu n'a pas été supprimé.",
+"App lock: what it saved was damaged, so the lock is off now. Set a PIN again.": "Verrouillage de l'appli : ses données étaient abîmées, le verrouillage est donc désactivé. Choisissez de nouveau un code PIN.",
+"Settings: some are back to what they were at the start. Check them.": "Paramètres : certains sont revenus à leur valeur de départ. Vérifiez-les.",
+"Projects: some may be missing. Your chats are still there.": "Projets : il peut en manquer. Vos discussions sont toujours là.",
+"Usage counts: some may be missing.": "Compteurs d'utilisation : il peut en manquer.",
+"Some chats can't be opened": "Certaines discussions ne s'ouvrent pas",
+"Chats that are damaged, or that the key is gone of: {n}. They were not deleted, but AskCtrl can't show them.": "Discussions endommagées ou dont la clé a disparu : {n}. Elles n'ont pas été supprimées, mais AskCtrl ne peut pas les afficher.",
+"No backup was made": "Aucune sauvegarde n'a été faite",
+"Nothing was restored": "Rien n'a été restauré",
+"Your projects can't be read right now: this phone's keyring isn't answering, or their file can't be opened. Nothing was changed. Try again in a moment; if this keeps happening, restart the phone.": "Vos projets ne peuvent pas être lus pour l'instant : le trousseau de ce téléphone ne répond pas, ou leur fichier ne s'ouvre pas. Rien n'a été modifié. Réessayez dans un instant ; si cela continue, redémarrez le téléphone.",
+"Your projects can't be read now": "Vos projets ne peuvent pas être lus pour l'instant",
+"This phone's keyring isn't answering, and it keeps the key to them. Nothing is lost: they come back by themselves when the keyring answers.": "Le trousseau de ce téléphone ne répond pas, et c'est lui qui garde leur clé. Rien n'est perdu : ils reviennent d'eux-mêmes dès que le trousseau répond.",
+"Not everything could be deleted. Try again.": "Tout n'a pas pu être supprimé. Réessayez."
 }

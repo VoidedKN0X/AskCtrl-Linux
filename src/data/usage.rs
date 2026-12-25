@@ -24,12 +24,12 @@ pub struct Counters {
     pub since: i64,
 }
 
-fn path() -> PathBuf {
+pub fn path() -> PathBuf {
     crate::data::prefs::dir().join("usage.json")
 }
 
 pub fn load() -> Counters {
-    std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    crate::intact::load(&path())
 }
 
 pub fn this_month() -> String {
@@ -43,14 +43,14 @@ pub fn add(provider: &str, model: &str, u: &Usage) {
     e.usage.add(u);
     e.requests += 1;
     if let Ok(j) = serde_json::to_vec_pretty(&c) {
-        crate::data::prefs::write_private(&path(), &j);
+        let _ = crate::intact::write(&path(), &j);
     }
 }
 
 pub fn reset() {
     let c = Counters { since: crate::data::store::now(), ..Default::default() };
     if let Ok(j) = serde_json::to_vec_pretty(&c) {
-        crate::data::prefs::write_private(&path(), &j);
+        let _ = crate::intact::write(&path(), &j);
     }
 }
 

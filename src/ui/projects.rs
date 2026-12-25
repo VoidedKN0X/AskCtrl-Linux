@@ -33,6 +33,13 @@ pub fn tab(win: &Window) -> gtk::Widget {
             intro.set_margin_end(20);
             intro.set_margin_bottom(8);
             body.append(&intro);
+            if list.is_empty() && !store::projects_known() {
+                let b = gtk::Button::builder().label(t("Try again")).halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+                b.connect_clicked(|_| crate::data::keys::try_now());
+                body.append(&widgets::empty("dialog-password-symbolic", t("Your projects can't be read now"), Some(t("This phone's keyring isn't answering, and it keeps the key to them. Nothing is lost: they come back by themselves when the keyring answers."))));
+                body.append(&b);
+                return;
+            }
             if list.is_empty() {
                 let w2 = w.clone();
                 body.append(&widgets::empty_with_button("folder-symbolic", t("No projects yet"), None, t("New project"), move || new_project(&w2)));

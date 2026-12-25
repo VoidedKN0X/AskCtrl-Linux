@@ -17,6 +17,7 @@ use askcore::chat::Conversation;
 use serde::{Deserialize, Serialize};
 
 use crate::data::keys;
+use crate::intact;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
 #[serde(default)]
@@ -36,6 +37,10 @@ struct State {
     loaded: bool,
     chats: Vec<Conversation>,
     projects: Vec<Project>,
+    /// The projects' file is there, but can't be read or kept aside: the empty list says nothing.
+    projects_unread: bool,
+    /// Files of chats that are there but can't be opened.
+    unopened: Vec<String>,
 }
 
 thread_local! {
@@ -80,23 +85,68 @@ pub fn load() -> bool {
         return false;
     };
     let mut chats = vec![];
+    let mut unopened = vec![];
     if let Ok(rd) = std::fs::read_dir(chats_dir()) {
         for e in rd.flatten() {
             if e.path().extension().is_some_and(|x| x == "chat") {
-                if let Some(c) = std::fs::read(e.path()).ok().and_then(|b| keys::open(&k, &b)).and_then(|p| serde_json::from_slice::<Conversation>(&p).ok()) {
-                    chats.push(c);
+                match std::fs::read(e.path()).ok().and_then(|b| keys::open(&k, &b)).and_then(|p| serde_json::from_slice::<Conversation>(&p).ok()) {
+                    Some(c) => chats.push(c),
+                    // It stays as it is: nothing else is ever saved under its name.
+                    None => unopened.push(e.file_name().to_string_lossy().into_owned()),
                 }
             }
         }
     }
-    let projects = std::fs::read(dir().join("projects.sealed")).ok().and_then(|b| keys::open(&k, &b)).and_then(|p| serde_json::from_slice(&p).ok()).unwrap_or_default();
+    let (projects, unread) = read_projects(&projects_file(), &k);
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.loaded = true;
         s.chats = chats;
         s.projects = projects;
+        s.projects_unread = unread;
+        s.unopened = unopened;
     });
     true
+}
+
+pub fn projects_file() -> PathBuf {
+    dir().join("projects.sealed")
+}
+
+/// A list that can't be opened is kept under another name before a new one is saved. True: it's there, but can't be
+/// read now (nothing is written over it then).
+fn read_projects(p: &std::path::Path, k: &[u8; 32]) -> (Vec<Project>, bool) {
+    match intact::bytes(p) {
+        Ok(Some(b)) => match keys::open(k, &b) {
+            Some(plain) => (intact::parse(p, &plain).0, false),
+            None => {
+                intact::damaged(p);
+                (vec![], false)
+            }
+        },
+        Ok(None) => (vec![], false),
+        Err(_) => (vec![], true),
+    }
+}
+
+/// Whether [`projects`] is what is saved: not while the keyring is silent or the file can't be read. No backup is
+/// made of it, and nothing said about it, until then.
+pub fn projects_known() -> bool {
+    load() && !STATE.with(|s| s.borrow().projects_unread)
+}
+
+/// How many chats can't be opened, once: again only when there are more of them.
+pub fn take_unopened() -> usize {
+    let names = STATE.with(|s| s.borrow().unopened.clone());
+    let told = dir().join("chats-unopened.json");
+    let before: Vec<String> = std::fs::read(&told).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    if names.iter().all(|n| before.contains(n)) {
+        return 0;
+    }
+    if let Ok(j) = serde_json::to_vec(&names) {
+        let _ = intact::write(&told, &j);
+    }
+    names.len()
 }
 
 /// Asks the keyring for the key; the lists fill in when it answers late.
@@ -142,7 +192,7 @@ pub fn watch(owner: &impl gtk::prelude::IsA<gtk::Widget>, f: impl Fn(&str) + 'st
 
 fn write_sealed(path: &std::path::Path, plain: &[u8]) -> bool {
     let Some(k) = key() else { return false };
-    crate::data::prefs::write_private(path, &keys::seal(&k, plain))
+    intact::write(path, &keys::seal(&k, plain)).is_ok()
 }
 
 /// Keeps `c` in memory (and tells the screens), without writing it yet (while an answer streams).
@@ -191,16 +241,65 @@ pub fn delete(id: &str) {
     notify(id);
 }
 
-/// Deletes every chat, project and attachment ("Forgot PIN?", "Delete all chats").
+/// Deletes every chat and attachment ("Delete all chats"). The projects' file isn't touched: it may not be readable now.
+/// False: something is still there.
+pub fn delete_chats() -> bool {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.chats.clear();
+        s.unopened.clear();
+    });
+    let gone = [chats_dir(), blobs_dir()].iter().fold(true, |ok, d| remove_folder(d) && ok);
+    if gone {
+        let _ = std::fs::remove_file(dir().join("chats-unopened.json"));
+    } else {
+        // What is left is read again, so it shows.
+        STATE.with(|s| s.borrow_mut().loaded = false);
+    }
+    notify("all");
+    gone
+}
+
+/// True: nothing is there (any more).
+fn remove_folder(d: &std::path::Path) -> bool {
+    let _ = std::fs::remove_dir_all(d);
+    d.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+}
+
+#[cfg(test)]
+#[test]
+fn only_what_is_gone_is_called_deleted() {
+    use std::os::unix::fs::PermissionsExt;
+    unsafe extern "C" {
+        fn setfsuid(uid: u32) -> i32;
+    }
+    // (Also refused when the tests run as root.)
+    unsafe { setfsuid(65534) };
+    let d = std::env::temp_dir().join(format!("askctrl-gone-{}", std::process::id()));
+    let c = d.join("chats");
+    assert!(remove_folder(&c), "never made");
+    std::fs::create_dir_all(&c).unwrap();
+    std::fs::write(c.join("a.chat"), b"x").unwrap();
+    std::fs::set_permissions(&c, std::fs::Permissions::from_mode(0o500)).unwrap();
+    assert!(!remove_folder(&c) && c.join("a.chat").exists());
+    std::fs::set_permissions(&c, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(remove_folder(&c));
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+/// Deletes every chat, project and attachment ("Forgot PIN?").
 pub fn delete_all() {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.chats.clear();
         s.projects.clear();
+        s.unopened.clear();
     });
     let _ = std::fs::remove_dir_all(chats_dir());
     let _ = std::fs::remove_dir_all(blobs_dir());
-    let _ = std::fs::remove_file(dir().join("projects.sealed"));
+    let _ = std::fs::remove_file(projects_file());
+    let _ = std::fs::remove_file(dir().join("chats-unopened.json"));
+    intact::forget(&dir());
     notify("all");
 }
 
@@ -256,7 +355,7 @@ pub fn project(id: &str) -> Option<Project> {
 
 fn save_projects() -> bool {
     let list = STATE.with(|s| s.borrow().projects.clone());
-    let ok = serde_json::to_vec(&list).map(|j| write_sealed(&dir().join("projects.sealed"), &j)).unwrap_or(false);
+    let ok = serde_json::to_vec(&list).map(|j| write_sealed(&projects_file(), &j)).unwrap_or(false);
     notify("projects");
     ok
 }
@@ -283,8 +382,33 @@ pub fn delete_project(id: &str) {
     }
 }
 
-pub fn replace_projects(list: Vec<Project>) {
-    load();
-    STATE.with(|s| s.borrow_mut().projects = list);
-    save_projects();
+/// False: nothing has changed on the disk (nor here, when the saved ones can't be read now).
+pub fn replace_projects(list: Vec<Project>) -> bool {
+    if !projects_known() {
+        return false;
+    }
+    let before = STATE.with(|s| std::mem::replace(&mut s.borrow_mut().projects, list));
+    let ok = save_projects();
+    if !ok {
+        STATE.with(|s| s.borrow_mut().projects = before);
+        notify("projects");
+    }
+    ok
+}
+
+#[cfg(test)]
+#[test]
+fn projects_that_cant_be_read_arent_none() {
+    let d = std::env::temp_dir().join(format!("askctrl-projects-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let (p, k) = (d.join("projects.sealed"), [7u8; 32]);
+    assert_eq!(read_projects(&p, &k), (vec![], false), "none yet");
+    let one = vec![Project { id: "a".into(), name: "Trip".into(), ..Default::default() }];
+    std::fs::write(&p, keys::seal(&k, &serde_json::to_vec(&one).unwrap())).unwrap();
+    assert_eq!(read_projects(&p, &k), (one, false));
+    std::fs::remove_file(&p).unwrap();
+    // (Something that can't be read as a file, also not by root.)
+    std::fs::create_dir(&p).unwrap();
+    assert_eq!(read_projects(&p, &k), (vec![], true));
+    std::fs::remove_dir_all(&d).unwrap();
 }
