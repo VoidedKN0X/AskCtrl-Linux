@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-25)
+
+The app lock covers open sheets, menus and questions too, and after unlocking you are back where you were.
+
 ## v1.0.14 (2026-12-24)
 
 With the app lock on "As soon as you leave", opening a menu no longer locks AskCtrl. Leaving the app still does. The time away now also counts while the phone sleeps.
