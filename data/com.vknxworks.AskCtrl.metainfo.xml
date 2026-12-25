@@ -94,6 +94,13 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.16" date="2026-12-25">
+      <description>
+        <p>"Delete all chats" also deleted your projects when the phone's keyring didn't answer at that moment. Projects now stay, and in that state no backup is made and nothing is restored over them; the app says why. The Projects page says when projects can't be read, instead of showing none. A damaged settings or lock file is kept under another name and you are told once; the app lock stays on. The keys of the PIN page no longer move when a message appears.</p>
+        <p>Haptic feedback in the same places as the Android version. It follows the phone's own feedback setting.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/AskCtrl-Linux/releases/tag/v1.0.16</url>
+    </release>
     <release version="1.0.15" date="2026-12-25">
       <description>
         <p>The app lock covers open sheets, menus and questions too, and after unlocking you are back where you were.</p>

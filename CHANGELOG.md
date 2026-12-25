@@ -4,6 +4,14 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-25)
+
+"Delete all chats" also deleted your projects when the phone's keyring didn't answer at that moment. Projects now stay, and in that state no backup is made and nothing is restored over them; the app says why. The Projects page says when projects can't be read, instead of showing none. A damaged settings or lock file is kept under another name and you are told once; the app lock stays on. The keys of the PIN page no longer move when a message appears.
+
+**New:** haptic feedback in the same places as the Android version. It follows the phone's own feedback setting.
+
+Tested on a Fairphone 6 with made-up chats: silent keyring, damaged files, and updating from 1.0.15 with a PIN set. Not tested: a real provider account. The haptics were checked without anyone feeling them on the phone.
+
 ## v1.0.15 (2026-12-25)
 
 The app lock covers open sheets, menus and questions too, and after unlocking you are back where you were.
