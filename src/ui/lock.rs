@@ -73,6 +73,7 @@ fn unlocked(win: &Window) {
     win.show_root();
     crate::ui::home::run_pending(win);
     crate::ui::window::tell_unreadable(win.widget());
+    crate::saved::later();
 }
 
 // ---------------------------------------------------------------- the PIN pad

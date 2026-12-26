@@ -42,16 +42,12 @@ pub fn add(provider: &str, model: &str, u: &Usage) {
     let e = c.months.entry(this_month()).or_default().entry(provider.to_string()).or_default().entry(model.to_string()).or_default();
     e.usage.add(u);
     e.requests += 1;
-    if let Ok(j) = serde_json::to_vec_pretty(&c) {
-        let _ = crate::intact::write(&path(), &j);
-    }
+    crate::saved::json(&c, |b| crate::intact::write(&path(), b));
 }
 
-pub fn reset() {
+pub fn reset() -> bool {
     let c = Counters { since: crate::data::store::now(), ..Default::default() };
-    if let Ok(j) = serde_json::to_vec_pretty(&c) {
-        let _ = crate::intact::write(&path(), &j);
-    }
+    crate::saved::json(&c, |b| crate::intact::write(&path(), b))
 }
 
 /// provider → model → counter, for one month or (None) all time.

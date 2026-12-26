@@ -361,5 +361,6 @@
 "Your projects can't be read right now: this phone's keyring isn't answering, or their file can't be opened. Nothing was changed. Try again in a moment; if this keeps happening, restart the phone.": "Je projecten kunnen nu niet gelezen worden: de sleutelbos van deze telefoon antwoordt niet, of hun bestand kan niet geopend worden. Er is niets veranderd. Probeer het zo opnieuw; blijft dit gebeuren, herstart dan de telefoon.",
 "Your projects can't be read now": "Je projecten kunnen nu niet worden gelezen",
 "This phone's keyring isn't answering, and it keeps the key to them. Nothing is lost: they come back by themselves when the keyring answers.": "De sleutelbos van deze telefoon antwoordt niet, en die bewaart de sleutel ervan. Er is niets verloren: ze komen vanzelf terug als de sleutelbos antwoordt.",
-"Not everything could be deleted. Try again.": "Niet alles kon gewist worden. Probeer het opnieuw."
+"Not everything could be deleted. Try again.": "Niet alles kon gewist worden. Probeer het opnieuw.",
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?"
 }

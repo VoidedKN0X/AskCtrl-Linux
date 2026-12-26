@@ -207,38 +207,44 @@ pub fn put(c: &Conversation) {
     notify(&c.id);
 }
 
-/// Saves `c` (sealed) and tells the screens.
+/// [write_sealed], and a failure is said (saved.rs).
+fn keep(path: &std::path::Path, plain: &[u8]) -> bool {
+    crate::saved::tell(write_sealed(path, plain).then_some(()).ok_or(()))
+}
+
+/// Saves `c` (sealed) and tells the screens. False: it couldn't be saved, which is said.
 pub fn save(c: &Conversation) -> bool {
     put(c);
     if !safe(&c.id) {
         return false;
     }
     let Ok(j) = serde_json::to_vec(c) else { return false };
-    write_sealed(&chats_dir().join(format!("{}.chat", c.id)), &j)
+    keep(&chats_dir().join(format!("{}.chat", c.id)), &j)
 }
 
 /// Changes chat `id` with `f` and saves it.
-pub fn update(id: &str, f: impl FnOnce(&mut Conversation)) -> Option<Conversation> {
-    let mut c = chat(id)?;
+pub fn update(id: &str, f: impl FnOnce(&mut Conversation)) -> bool {
+    let Some(mut c) = chat(id) else { return false };
     f(&mut c);
-    save(&c);
-    Some(c)
+    save(&c)
 }
 
-pub fn delete(id: &str) {
+/// False: its file couldn't be deleted, so the chat and its attachments stay.
+pub fn delete(id: &str) -> bool {
+    if safe(id) && std::fs::remove_file(chats_dir().join(format!("{id}.chat"))).is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound) {
+        return false;
+    }
     let blobs: Vec<String> = STATE.with(|s| {
         let mut s = s.borrow_mut();
         let blobs = s.chats.iter().filter(|c| c.id == id).flat_map(|c| c.nodes.iter().flat_map(|n| n.attachments.iter().map(|a| a.blob.clone()))).collect();
         s.chats.retain(|c| c.id != id);
         blobs
     });
-    if safe(id) {
-        let _ = std::fs::remove_file(chats_dir().join(format!("{id}.chat")));
-    }
     for b in blobs {
         delete_blob(&b);
     }
     notify(id);
+    true
 }
 
 /// Deletes every chat and attachment ("Delete all chats"). The projects' file isn't touched: it may not be readable now.
@@ -355,7 +361,7 @@ pub fn project(id: &str) -> Option<Project> {
 
 fn save_projects() -> bool {
     let list = STATE.with(|s| s.borrow().projects.clone());
-    let ok = serde_json::to_vec(&list).map(|j| write_sealed(&projects_file(), &j)).unwrap_or(false);
+    let ok = serde_json::to_vec(&list).map(|j| keep(&projects_file(), &j)).unwrap_or(false);
     notify("projects");
     ok
 }
@@ -372,14 +378,17 @@ pub fn save_project(p: &Project) -> bool {
     save_projects()
 }
 
-/// Deletes a project; its chats stay, outside any project.
-pub fn delete_project(id: &str) {
-    STATE.with(|s| s.borrow_mut().projects.retain(|p| p.id != id));
-    save_projects();
+/// Deletes a project; its chats stay, outside any project. False: it couldn't be saved, and nothing has changed.
+pub fn delete_project(id: &str) -> bool {
+    let list = projects().into_iter().filter(|p| p.id != id).collect();
+    if !replace_projects(list) {
+        return false;
+    }
     let ids: Vec<String> = STATE.with(|s| s.borrow().chats.iter().filter(|c| c.project == id).map(|c| c.id.clone()).collect());
     for c in ids {
         update(&c, |c| c.project.clear());
     }
+    true
 }
 
 /// False: nothing has changed on the disk (nor here, when the saved ones can't be read now).

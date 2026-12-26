@@ -1562,8 +1562,7 @@ impl Page {
                     let w = pg.win.clone();
                     widgets::confirm(&pg.win, t("Delete this chat?"), Some(t("It's removed from this phone with its attachments. This can't be undone.")), t("Delete"), true, move || {
                         stop(&id);
-                        store::delete(&id);
-                        w.toast(t("Deleted"));
+                        w.toast(if store::delete(&id) { t("Deleted") } else { t("Not everything could be deleted. Try again.") });
                     });
                 }
             })));

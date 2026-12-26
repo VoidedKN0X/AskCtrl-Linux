@@ -205,7 +205,7 @@ pub fn open_provider(win: &Window, id: &str) {
                         r.set_visible(false);
                     }
                 }
-                w3.toast(t("Removed"));
+                w3.toast(if keys::has_secret(&id6) { t("Not everything could be deleted. Try again.") } else { t("Removed") });
             });
         });
     });
@@ -227,7 +227,7 @@ pub fn open_provider(win: &Window, id: &str) {
                 w.toast(t("The address must start with http:// or https://"));
                 return;
             }
-            prefs::update(|p| match id.as_str() {
+            let saved = prefs::change(|p| match id.as_str() {
                 providers::ANTHROPIC => p.anthropic_url = u.clone(),
                 providers::OPENAI => p.openai_url = u.clone(),
                 _ => {
@@ -236,7 +236,9 @@ pub fn open_provider(win: &Window, id: &str) {
                     }
                 }
             });
-            w.toast(t("Saved"));
+            if saved.1 {
+                w.toast(t("Saved"));
+            }
         });
     }
     g.add(&url_row);
@@ -246,9 +248,11 @@ pub fn open_provider(win: &Window, id: &str) {
         let ur = url_row.clone();
         g.add(&widgets::button_row(t("Use the official address"), None, Some("edit-undo-symbolic"), move || {
             let u = if id == providers::ANTHROPIC { api::ANTHROPIC_URL } else { api::OPENAI_URL };
-            prefs::update(|p| if id == providers::ANTHROPIC { p.anthropic_url = u.into() } else { p.openai_url = u.into() });
+            let saved = prefs::change(|p| if id == providers::ANTHROPIC { p.anthropic_url = u.into() } else { p.openai_url = u.into() });
             ur.set_text(u);
-            w.toast(t("Saved"));
+            if saved.1 {
+                w.toast(t("Saved"));
+            }
         }));
     } else {
         let name_row = adw::EntryRow::builder().title(t("Name")).text(&prov.name).show_apply_button(true).build();
@@ -259,13 +263,15 @@ pub fn open_provider(win: &Window, id: &str) {
             if n.is_empty() {
                 return;
             }
-            prefs::update(|p| {
+            let saved = prefs::change(|p| {
                 if let Some(x) = p.endpoints.iter_mut().find(|x| x.id == id_n) {
                     x.name = n.clone();
                 }
             });
             page2.set_title(&n);
-            w.toast(t("Saved"));
+            if saved.1 {
+                w.toast(t("Saved"));
+            }
         });
         g.add(&name_row);
         let models_row = adw::EntryRow::builder().title(t("Models (comma-separated, optional)")).text(prefs::load().endpoints.iter().find(|e| e.id == id).map(|e| e.models.join(", ")).unwrap_or_default()).show_apply_button(true).build();
@@ -273,12 +279,14 @@ pub fn open_provider(win: &Window, id: &str) {
         let (w, id2) = (win.clone(), id.to_string());
         models_row.connect_apply(move |e| {
             let list: Vec<String> = e.text().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-            prefs::update(|p| {
+            let saved = prefs::change(|p| {
                 if let Some(x) = p.endpoints.iter_mut().find(|x| x.id == id2) {
                     x.models = list.clone();
                 }
             });
-            w.toast(t("Saved"));
+            if saved.1 {
+                w.toast(t("Saved"));
+            }
         });
         g.add(&models_row);
         g.set_footer(Some(t("The server's own model list is fetched too (Test the connection).")));
@@ -290,10 +298,16 @@ pub fn open_provider(win: &Window, id: &str) {
         let del = widgets::secondary(t("Remove this server"), Some("user-trash-symbolic"), move |_| {
             let (w2, id2) = (w.clone(), id.clone());
             widgets::confirm(&w, t("Remove this server?"), Some(t("Its key is deleted from the keyring. Chats with its models stay, but can't continue until you pick another model.")), t("Remove"), true, move || {
-                prefs::update(|p| {
+                let before = prefs::load();
+                let saved = prefs::change(|p| {
                     p.endpoints.retain(|e| e.id != id2);
                     p.model_lists.remove(&id2);
                 });
+                // Still in the saved list, so it stays here too, with its key.
+                if !saved.1 {
+                    prefs::save(&before);
+                    return;
+                }
                 let id3 = id2.clone();
                 rt::spawn_local(async move {
                     let _ = rt::run(async move { tokio::task::spawn_blocking(move || keys::set_secret(&id3, "")).await }).await;

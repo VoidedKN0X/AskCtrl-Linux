@@ -82,10 +82,10 @@ fn new_project(win: &Window) {
             return;
         }
         let pr = Project { id: askcore::chat::new_id(), name, created: store::now(), ..Default::default() };
-        if store::save_project(&pr) {
-            open(&w, &pr.id);
-        } else {
+        if !store::projects_known() {
             w.toast(t("The keyring is locked, so projects can't be saved."));
+        } else if store::save_project(&pr) {
+            open(&w, &pr.id);
         }
     });
 }
@@ -161,8 +161,9 @@ pub fn open(win: &Window, id: &str) {
         if let Some(mut pr) = store::project(&id2) {
             pr.provider.clear();
             pr.model.clear();
-            store::save_project(&pr);
-            w.toast(t("Saved"));
+            if store::save_project(&pr) {
+                w.toast(t("Saved"));
+            }
         }
     }));
     body.append(&g.root);
@@ -221,9 +222,10 @@ pub fn open(win: &Window, id: &str) {
             Rc::new(move || {
                 let (w2, id2) = (w.clone(), id.clone());
                 widgets::confirm(&w, t("Delete this project?"), Some(t("Its instructions are deleted. Its chats stay, outside any project.")), t("Delete"), true, move || {
-                    store::delete_project(&id2);
-                    w2.pop();
-                    w2.toast(t("Deleted"));
+                    if store::delete_project(&id2) {
+                        w2.pop();
+                        w2.toast(t("Deleted"));
+                    }
                 });
             })
         }),

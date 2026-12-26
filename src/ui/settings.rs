@@ -303,14 +303,20 @@ fn confirm_restore(win: &Window, e: backup::SettingsExport) {
     );
     let w = win.clone();
     widgets::confirm(win, t("Restore this backup?"), Some(&body), t("Restore"), false, move || {
-        if !store::replace_projects(e.projects.clone()) {
+        if !store::projects_known() {
             projects_silent(&w, t("Nothing was restored"));
             return;
         }
-        let p = prefs::update(|p| backup::apply_settings(p, &e.settings));
+        // (Not saved: said by saved.rs.)
+        if !store::replace_projects(e.projects.clone()) {
+            return;
+        }
+        let (p, ok) = prefs::change(|p| backup::apply_settings(p, &e.settings));
         crate::theme::apply(&p.theme);
         crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
-        w.toast(t("Restored"));
+        if ok {
+            w.toast(t("Restored"));
+        }
     });
 }
 

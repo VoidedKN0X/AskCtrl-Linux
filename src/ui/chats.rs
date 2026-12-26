@@ -82,8 +82,9 @@ pub fn chat_menu(win: &Window, c: &Conversation) -> gtk::MenuButton {
     })));
     let (w, i, pinned) = (win.clone(), id.clone(), c.pinned);
     items.push((if pinned { t("Unpin") } else { t("Pin") }.into(), false, Rc::new(move || {
-        store::update(&i, |c| c.pinned = !pinned);
-        w.toast(if pinned { t("Unpinned") } else { t("Pinned") });
+        if store::update(&i, |c| c.pinned = !pinned) {
+            w.toast(if pinned { t("Unpinned") } else { t("Pinned") });
+        }
     })));
     let (w, i, cur) = (win.clone(), id.clone(), c.project.clone());
     items.push((t("Move to project…").into(), false, Rc::new(move || {
@@ -103,8 +104,7 @@ pub fn chat_menu(win: &Window, c: &Conversation) -> gtk::MenuButton {
         let (i2, w2) = (i.clone(), w.clone());
         widgets::confirm(&w, t("Delete this chat?"), Some(t("It's removed from this phone with its attachments. This can't be undone.")), t("Delete"), true, move || {
             crate::ui::chat::stop(&i2);
-            store::delete(&i2);
-            w2.toast(t("Deleted"));
+            w2.toast(if store::delete(&i2) { t("Deleted") } else { t("Not everything could be deleted. Try again.") });
         });
     })));
     widgets::menu_button(items)

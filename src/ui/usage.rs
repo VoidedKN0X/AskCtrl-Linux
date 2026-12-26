@@ -110,8 +110,9 @@ pub fn tab(win: &Window) -> gtk::Widget {
             let reset = widgets::secondary(t("Reset the counter"), Some("edit-clear-all-symbolic"), move |_| {
                 let w3 = w2.clone();
                 widgets::confirm(&w2, t("Reset the usage counter?"), Some(t("All counts start from zero. Your chats keep what each answer cost.")), t("Reset"), true, move || {
-                    usage::reset();
-                    w3.toast(t("Reset"));
+                    if usage::reset() {
+                        w3.toast(t("Reset"));
+                    }
                 });
             });
             reset.set_margin_start(20);

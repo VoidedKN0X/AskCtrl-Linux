@@ -361,5 +361,6 @@
 "Your projects can't be read right now: this phone's keyring isn't answering, or their file can't be opened. Nothing was changed. Try again in a moment; if this keeps happening, restart the phone.": "Vos projets ne peuvent pas être lus pour l'instant : le trousseau de ce téléphone ne répond pas, ou leur fichier ne s'ouvre pas. Rien n'a été modifié. Réessayez dans un instant ; si cela continue, redémarrez le téléphone.",
 "Your projects can't be read now": "Vos projets ne peuvent pas être lus pour l'instant",
 "This phone's keyring isn't answering, and it keeps the key to them. Nothing is lost: they come back by themselves when the keyring answers.": "Le trousseau de ce téléphone ne répond pas, et c'est lui qui garde leur clé. Rien n'est perdu : ils reviennent d'eux-mêmes dès que le trousseau répond.",
-"Not everything could be deleted. Try again.": "Tout n'a pas pu être supprimé. Réessayez."
+"Not everything could be deleted. Try again.": "Tout n'a pas pu être supprimé. Réessayez.",
+"This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?"
 }
