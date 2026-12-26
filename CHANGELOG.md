@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-26)
+
+A photo or file you add to a message and then leave without sending is deleted now. Until now it stayed on the phone, encrypted; those earlier versions left behind go after you unlock AskCtrl. If one of your chats can't be read, nothing is deleted. Turning on "Unlock with fingerprint" asks for your PIN first (tried with a stand-in reader, not with a real finger). Leaving the page that asks for your PIN while it is being checked no longer turns the lock off, and if AskCtrl locks while the lock is being turned off, the lock stays on. Tried on a Fairphone 6 and on a PC with the phone's system, with made-up chats and files.
+
 ## v1.0.17 (2026-12-26)
 
 AskCtrl now says so when something can't be saved, for example because the phone's storage is full. When a chat can't be deleted it stays in the list and AskCtrl says that not everything could be deleted; before, it said "Deleted" although files were still there. A server or a project that can't be taken off the list stays as it is, with its API key. A chat that another program asks AskCtrl to open while it is locked now waits until you unlock it, and only the last one asked for opens. Seen on the phone: the messages for a setting, for unpinning a chat and for deleting a chat, and the update from 1.0.16 with a PIN. Removing a server or a project that can't be saved was not tried on the phone.
