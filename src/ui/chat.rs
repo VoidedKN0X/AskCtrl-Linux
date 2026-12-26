@@ -456,6 +456,7 @@ pub fn new_chat_with_files(win: &Window, files: Vec<PathBuf>) {
 }
 
 /// A new chat that sends `text` at once (a test hook).
+#[cfg(feature = "testhooks")]
 pub fn new_chat_and_send(win: &Window, text: &str) {
     new_chat(win, None);
     if let Some(pg) = current_page_or_last() {
@@ -466,6 +467,7 @@ pub fn new_chat_and_send(win: &Window, text: &str) {
 
 /// Test hooks on the chat on screen: "regen" (the last answer again), "edit:<text>" (your last
 /// message changed into a new branch), "prev" (the previous version of your last message), "stop".
+#[cfg(feature = "testhooks")]
 pub fn test_action(what: &str) {
     let Some(pg) = current_page_or_last() else { return };
     let path: Vec<Node> = pg.conv.borrow().path().into_iter().cloned().collect();

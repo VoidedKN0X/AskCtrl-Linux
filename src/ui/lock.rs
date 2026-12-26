@@ -58,6 +58,11 @@ pub fn lock_now() {
     }
 }
 
+/// Locked, or the time away is up and the lock is about to show.
+pub fn shut() -> bool {
+    lock::enabled() && (!lock::is_open() || away::must_lock(timeout_ms()))
+}
+
 fn unlocked(win: &Window) {
     away::here();
     crate::data::reset::cancel();
@@ -489,6 +494,9 @@ pub enum Request {
 /// A PIN screen on top of the app: choose a PIN (twice), change it (current, then new twice) or
 /// confirm it to turn the lock off. `done` runs after success.
 pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
+    if (req == Request::Enable) == lock::enabled() && req != Request::Change {
+        return;
+    }
     let (title, intro) = match req {
         Request::Enable => (t("Choose an app PIN"), f("At least {a0} digits, different from your phone's PIN. If you forget it, the only way on is to erase everything in AskCtrl.", &[("a0", &lock::PIN_MIN)])),
         Request::Change => (t("Change app PIN"), f("At least {a0} digits, different from your phone's PIN.", &[("a0", &lock::PIN_MIN)])),

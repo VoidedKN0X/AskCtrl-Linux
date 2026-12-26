@@ -6,7 +6,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use askcore::chat::{Conversation, Node, Role, Usage};
+use askcore::chat::Conversation;
+#[cfg(feature = "testhooks")]
+use askcore::chat::{Node, Role, Usage};
 
 use crate::data::{providers, store};
 use crate::i18n::t;
@@ -243,6 +245,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
 }
 
 /// Synthetic chats and a project for screenshots (test instances only).
+#[cfg(feature = "testhooks")]
 pub fn demo(win: &Window) {
     if !crate::is_test() {
         return;

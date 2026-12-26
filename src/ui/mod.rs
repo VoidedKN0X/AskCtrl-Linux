@@ -33,6 +33,10 @@ use window::Window;
 /// "say/<text>", "attach/<path>" (on the chat on screen), "demo"
 /// (synthetic chats and a project, test instances only).
 pub fn open_target(win: &Window, target: &str) {
+    // (Locked meanwhile: after the unlock.)
+    if lock::shut() {
+        return home::request_launch(target);
+    }
     if let Some(paths) = target.strip_prefix("attach:") {
         let files: Vec<std::path::PathBuf> = paths.lines().map(std::path::PathBuf::from).collect();
         chat::new_chat_with_files(win, files);
@@ -49,8 +53,12 @@ pub fn open_target(win: &Window, target: &str) {
             win.select_tab("chats");
             chats::set_search(rest);
         }
+        // For tests only: what sends, writes or changes something is never open to other programs.
+        #[cfg(feature = "testhooks")]
         "send" => chat::new_chat_and_send(win, rest),
+        #[cfg(feature = "testhooks")]
         "regen" | "prev" | "stop" | "menu" | "photo" | "attachmenu" => chat::test_action(head),
+        #[cfg(feature = "testhooks")]
         "edit" | "model" | "web" | "say" | "attach" => chat::test_action(&format!("{head}:{rest}")),
         "you" => you::open(win),
         "settings" => settings::open(win),
@@ -61,7 +69,9 @@ pub fn open_target(win: &Window, target: &str) {
         // As the window manager closes it.
         #[cfg(feature = "testhooks")]
         "close" => gtk::prelude::GtkWindowExt::close(win.widget()),
+        #[cfg(feature = "testhooks")]
         "demo" => chats::demo(win),
+        #[cfg(feature = "testhooks")]
         "theme" => {
             let p = crate::data::prefs::update(|p| p.theme = rest.to_string());
             crate::theme::apply(&p.theme);

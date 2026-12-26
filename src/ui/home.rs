@@ -11,7 +11,7 @@ use crate::ui::window::Window;
 
 thread_local! {
     /// A launch request (command line, app menu) waiting for the tabs to be shown.
-    static PENDING: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    static PENDING: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 /// The profile button, top right on every tab.
@@ -145,20 +145,19 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     adw::NavigationPage::builder().title("AskCtrl").tag("home").child(&tv).build()
 }
 
-/// Something to open once the tabs are shown (after the lock screen).
+/// Something to open once the tabs are shown (after the lock screen). Only the last one: any program can ask.
 pub fn request_launch(target: &str) {
-    PENDING.with(|p| p.borrow_mut().push(target.to_string()));
+    PENDING.with(|p| p.replace(Some(target.to_string())));
     if let Some(w) = Window::current() {
         run_pending(&w);
     }
 }
 
 pub fn run_pending(win: &Window) {
-    if !win.is_home() || crate::data::lock::enabled_and_locked() {
+    if !win.is_home() || crate::ui::lock::shut() {
         return;
     }
-    let list: Vec<String> = PENDING.with(|p| p.borrow_mut().drain(..).collect());
-    for target in list {
+    if let Some(target) = PENDING.with(|p| p.take()) {
         let w = win.clone();
         gtk::glib::idle_add_local_once(move || crate::ui::open_target(&w, &target));
     }
