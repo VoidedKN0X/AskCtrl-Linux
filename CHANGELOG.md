@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-26)
+
+AskCtrl now says so when something can't be saved, for example because the phone's storage is full. When a chat can't be deleted it stays in the list and AskCtrl says that not everything could be deleted; before, it said "Deleted" although files were still there. A server or a project that can't be taken off the list stays as it is, with its API key. A chat that another program asks AskCtrl to open while it is locked now waits until you unlock it, and only the last one asked for opens. Seen on the phone: the messages for a setting, for unpinning a chat and for deleting a chat, and the update from 1.0.16 with a PIN. Removing a server or a project that can't be saved was not tried on the phone.
+
 ## v1.0.16 (2026-12-25)
 
 "Delete all chats" also deleted your projects when the phone's keyring didn't answer at that moment. Projects now stay, and in that state no backup is made and nothing is restored over them; the app says why. The Projects page says when projects can't be read, instead of showing none. A damaged settings or lock file is kept under another name and you are told once; the app lock stays on. The keys of the PIN page no longer move when a message appears.
