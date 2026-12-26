@@ -348,8 +348,16 @@ pub fn unlock_with_biometric() -> bool {
     true
 }
 
+/// How often the app was locked: a request from before that has ended.
+static LOCKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn locks() -> u32 {
+    LOCKS.load(SeqCst)
+}
+
 /// Wipes the vault key from memory: the app is locked.
 pub fn close() {
+    LOCKS.fetch_add(1, SeqCst);
     if let Ok(mut v) = VAULT_KEY.lock() {
         if let Some(k) = v.as_mut() {
             guard::wipe(k);
@@ -362,8 +370,22 @@ pub fn close() {
 /// (the keyring's mark alone would bring it back, with no PIN that opens it).
 #[must_use]
 pub fn disable() -> bool {
+    turn_off(|| true)
+}
+
+/// The same for a request made when the app had been locked `at` times: when the lock came on meanwhile, it stays on.
+pub fn disable_since(at: u32) -> bool {
+    turn_off(|| locks() == at)
+}
+
+fn turn_off(still: impl Fn() -> bool) -> bool {
     guard::ask_again();
     if !guard::mark_clear(crate::app_id()) {
+        return false;
+    }
+    // (The keyring can take long to answer.)
+    if !still() {
+        save_mark();
         return false;
     }
     if !FILE.turn_off() {

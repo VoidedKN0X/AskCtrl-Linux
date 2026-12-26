@@ -183,7 +183,7 @@ fn fill(win: &Window, body: &gtk::Box) {
         }));
         let fp = adw::SwitchRow::builder().title(t("Unlock with fingerprint")).subtitle(t("Only strong biometrics such as your fingerprint, checked by fprintd. The PIN is still needed after a restart and every 72 hours.")).active(lock::biometric_enabled()).build();
         fp.add_prefix(&widgets::row_tile("auth-fingerprint-symbolic"));
-        let w = win.clone();
+        let (w, b) = (win.clone(), body.clone());
         let fp2 = fp.clone();
         fp.connect_active_notify(move |r| {
             widgets::haptic(if r.is_active() { crate::haptic::ON } else { crate::haptic::OFF });
@@ -194,7 +194,7 @@ fn fill(win: &Window, body: &gtk::Box) {
                 lock::disable_biometric();
                 return;
             }
-            let (w, fp2) = (w.clone(), fp2.clone());
+            let (w, b, fp2) = (w.clone(), b.clone(), fp2.clone());
             rt::spawn_local(async move {
                 let fingers = crate::ui::lock::fingers().await;
                 if fingers.as_deref().is_none_or(str::is_empty) {
@@ -202,13 +202,23 @@ fn fill(win: &Window, body: &gtk::Box) {
                     fp2.set_active(false);
                     return;
                 }
-                w.toast(t("Confirm your fingerprint"));
-                if crate::ui::lock::verify_fingerprint().await && lock::enable_biometric(&fingers.unwrap_or_default()) {
-                    w.toast(t("Saved"));
-                } else {
-                    w.toast(t("Couldn't set up fingerprint unlock"));
-                    fp2.set_active(false);
-                }
+                // The PIN first. (Left without it: this page is built again, with the row off.)
+                let (w2, at, fingers) = (w.clone(), lock::locks(), fingers.unwrap_or_default());
+                crate::ui::lock::pin_request(&w, Request::Fingerprint, move || {
+                    if lock::locks() != at {
+                        return;
+                    }
+                    let (w, b, fingers) = (w2.clone(), b.clone(), fingers.clone());
+                    w.toast(t("Confirm your fingerprint"));
+                    rt::spawn_local(async move {
+                        let ok = crate::ui::lock::verify_fingerprint_since(at).await && lock::enable_biometric(&fingers);
+                        if lock::locks() != at {
+                            return;
+                        }
+                        w.toast(if ok { t("Saved") } else { t("Couldn't set up fingerprint unlock") });
+                        refill(&w, &b);
+                    });
+                });
             });
         });
         g.add(&fp);

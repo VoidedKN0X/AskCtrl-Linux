@@ -592,8 +592,13 @@ pub fn open_model_picker_for_current(win: &Window) {
     }
 }
 
-/// A page left the navigation stack: let it go.
+/// A page left the navigation stack: let it go, and with it the attachments that weren't sent.
+/// (Not when the page says it is hidden: it is let go before that.)
 pub fn forget(nav: &adw::NavigationPage) {
+    let left: Vec<Rc<Page>> = KEEP.with(|k| k.borrow().iter().filter(|p| p.nav == *nav).cloned().collect());
+    for a in left.iter().flat_map(|p| p.pending.take()) {
+        store::delete_blob(&a.blob);
+    }
     KEEP.with(|k| k.borrow_mut().retain(|p| p.nav != *nav && p.nav.parent().is_some()));
 }
 
@@ -804,16 +809,6 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
         page.nav.connect_showing(move |_| {
             if let Some(pg) = pg.upgrade() {
                 pg.update_header();
-            }
-        });
-        // Leaving a new chat without sending: its attachments go.
-        let pg = Rc::downgrade(&page);
-        page.nav.connect_hidden(move |p| {
-            let Some(pg) = pg.upgrade() else { return };
-            if p.parent().is_none() && !pg.saved.get() {
-                for a in pg.pending.borrow_mut().drain(..) {
-                    store::delete_blob(&a.blob);
-                }
             }
         });
     }

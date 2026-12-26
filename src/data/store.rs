@@ -47,6 +47,8 @@ thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
     /// Weak: each screen keeps its own watcher (release::tie), so a closed screen goes with it.
     static WATCHERS: RefCell<Vec<std::rc::Weak<dyn Fn(&str)>>> = const { RefCell::new(Vec::new()) };
+    /// Attachments stored since the app started: one may not be in a chat yet.
+    static NEW: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 pub fn dir() -> PathBuf {
@@ -97,6 +99,9 @@ pub fn load() -> bool {
             }
         }
     }
+    for b in NEW.with(|n| left_behind(&chats_dir(), &blobs_dir(), &chats, &n.borrow())) {
+        let _ = std::fs::remove_file(b);
+    }
     let (projects, unread) = read_projects(&projects_file(), &k);
     STATE.with(|s| {
         let mut s = s.borrow_mut();
@@ -107,6 +112,19 @@ pub fn load() -> bool {
         s.unopened = unopened;
     });
     true
+}
+
+/// Attachments no chat has: chosen, but never sent (earlier versions left them). None of them while anything about
+/// the chats isn't certain: a chat that wasn't opened, or anything else in their folder, may have some of these.
+fn left_behind(chats_dir: &std::path::Path, blobs_dir: &std::path::Path, chats: &[Conversation], new: &[String]) -> Vec<PathBuf> {
+    let Ok(there) = std::fs::read_dir(chats_dir).and_then(|d| d.map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned())).collect::<Result<Vec<_>, _>>()) else { return vec![] };
+    let opened: std::collections::HashSet<String> = chats.iter().map(|c| format!("{}.chat", c.id)).collect();
+    if there.is_empty() || there.len() != opened.len() || !there.iter().all(|n| opened.contains(n)) {
+        return vec![];
+    }
+    let used: std::collections::HashSet<&str> = chats.iter().flat_map(|c| &c.nodes).flat_map(|n| &n.attachments).map(|a| a.blob.as_str()).chain(new.iter().map(|n| n.as_str())).collect();
+    let Ok(blobs) = std::fs::read_dir(blobs_dir) else { return vec![] };
+    blobs.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "blob") && p.file_stem().and_then(|s| s.to_str()).is_some_and(|s| safe(s) && !used.contains(s))).collect()
 }
 
 pub fn projects_file() -> PathBuf {
@@ -314,6 +332,7 @@ pub fn delete_all() {
 /// Stores an attachment's bytes, sealed. Returns its id.
 pub fn put_blob(bytes: &[u8]) -> Option<String> {
     let id = askcore::chat::new_id();
+    NEW.with(|n| n.borrow_mut().push(id.clone()));
     write_sealed(&blobs_dir().join(format!("{id}.blob")), bytes).then_some(id)
 }
 
@@ -419,5 +438,34 @@ fn projects_that_cant_be_read_arent_none() {
     // (Something that can't be read as a file, also not by root.)
     std::fs::create_dir(&p).unwrap();
     assert_eq!(read_projects(&p, &k), (vec![], true));
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn only_attachments_of_no_chat_are_left_behind() {
+    use askcore::chat::{AttachKind, Attachment, Node};
+    let d = std::env::temp_dir().join(format!("askctrl-left-{}", std::process::id()));
+    let (c, b) = (d.join("chats"), d.join("blobs"));
+    std::fs::create_dir_all(&c).unwrap();
+    std::fs::create_dir_all(&b).unwrap();
+    for n in ["sent.blob", "old.blob", "now.blob", "old.blob.tmp"] {
+        std::fs::write(b.join(n), b"x").unwrap();
+    }
+    let new = vec!["now".to_string()];
+    let att = Attachment { blob: "sent".into(), name: "a".into(), mime: "text/plain".into(), size: 1, kind: AttachKind::Text };
+    // (In any message, also one that isn't on the branch that shows.)
+    let one = Conversation { id: "one".into(), nodes: vec![Node { attachments: vec![att], ..Default::default() }], ..Default::default() };
+    assert!(left_behind(&c, &b, &[], &new).is_empty(), "no chats at all: nothing is certain");
+    std::fs::write(c.join("one.chat"), b"x").unwrap();
+    assert_eq!(left_behind(&c, &b, &[one.clone()], &new), vec![b.join("old.blob")]);
+    // A chat that isn't opened, one kept aside, one whose name is another's, or a folder that can't be read.
+    assert!(left_behind(&c, &b, &[], &new).is_empty());
+    std::fs::write(c.join("one.chat.unreadable-1"), b"x").unwrap();
+    assert!(left_behind(&c, &b, &[one.clone()], &new).is_empty());
+    std::fs::rename(c.join("one.chat.unreadable-1"), c.join("two.chat")).unwrap();
+    assert!(left_behind(&c, &b, &[one.clone()], &new).is_empty());
+    assert!(left_behind(&c, &b, &[one.clone(), one.clone()], &new).is_empty());
+    assert!(left_behind(&d.join("none"), &b, &[one], &new).is_empty());
     std::fs::remove_dir_all(&d).unwrap();
 }
