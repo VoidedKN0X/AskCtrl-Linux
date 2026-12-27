@@ -319,6 +319,10 @@ pub fn attach_file(path: &std::path::Path) -> Result<Attachment, String> {
     let (ctype, _) = gio::content_type_guess(Some(path), Some(&head[..]));
     let mime = gio::content_type_get_mime_type(&ctype).map(|m| m.to_string()).unwrap_or_else(|| "application/octet-stream".into());
     let (kind, mime, bytes) = if ["image/png", "image/jpeg", "image/gif", "image/webp"].contains(&mime.as_str()) {
+        // (Before anything decodes it: a small file can hold more pixels than there is memory for.)
+        if !crate::picsize::file_opens(path, crate::picsize::OWN) {
+            return Err(t("This image can't be opened: it's damaged, or has too many pixels.").into());
+        }
         let pb = match gtk::gdk_pixbuf::Pixbuf::from_file(path) {
             Ok(pb) => pb,
             // No loader for it here (WebP without its loader): sent as it is when it's small enough.
@@ -368,7 +372,7 @@ fn thumbnail(a: &Attachment) -> Option<gdk::Texture> {
     if let Some(t) = THUMBS.with(|t| t.borrow().get(&a.blob).cloned()) {
         return Some(t);
     }
-    let bytes = store::blob(&a.blob)?;
+    let bytes = store::blob(&a.blob).filter(|b| crate::picsize::opens(b, crate::picsize::OWN))?;
     let tex = gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()?;
     THUMBS.with(|t| t.borrow_mut().insert(a.blob.clone(), tex.clone()));
     Some(tex)

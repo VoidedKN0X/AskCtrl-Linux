@@ -282,6 +282,7 @@
 "Thinking…": "Réflexion…",
 "This chat's provider is gone. Pick another model.": "Le fournisseur de cette discussion n'existe plus. Choisissez un autre modèle.",
 "This file was made by a newer AskCtrl. Update the app first.": "Ce fichier a été créé par une version plus récente de AskCtrl. Mettez d'abord l'app à jour.",
+"This image can't be opened: it's damaged, or has too many pixels.": "Impossible d'ouvrir cette image : elle est endommagée, ou a trop de pixels.",
 "This image type isn't supported. Use JPEG, PNG, GIF or WebP.": "Ce type d'image n'est pas pris en charge. Utilisez JPEG, PNG, GIF ou WebP.",
 "This month": "Ce mois-ci",
 "This month, estimated": "Ce mois-ci, estimé",
