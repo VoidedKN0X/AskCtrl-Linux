@@ -367,6 +367,37 @@ pub fn chips<T: Clone + PartialEq + 'static>(items: Vec<(T, String)>, selected: 
     gtk::ScrolledWindow::builder().vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::Automatic).child(&b).build()
 }
 
+/// Saves what is typed in `tv` shortly after the last key, and at once when `page` or the window goes.
+pub fn saved_while_typing(tv: &gtk::TextView, page: &adw::NavigationPage, save: impl Fn(String) + 'static) {
+    let waiting: Rc<std::cell::Cell<u32>> = Rc::default();
+    let last: Rc<std::cell::Cell<u32>> = Rc::default();
+    let now: Rc<dyn Fn()> = {
+        // (Weak: the buffer keeps this, through its own handler below.)
+        let (b, waiting) = (tv.buffer().downgrade(), waiting.clone());
+        Rc::new(move || {
+            let Some(b) = b.upgrade() else { return };
+            if waiting.replace(0) != 0 {
+                save(b.text(&b.start_iter(), &b.end_iter(), false).to_string());
+            }
+        })
+    };
+    let (n2, last2) = (now.clone(), last);
+    tv.buffer().connect_changed(move |_| {
+        let n = last2.get().wrapping_add(1).max(1);
+        last2.set(n);
+        waiting.set(n);
+        let (now, waiting) = (n2.clone(), waiting.clone());
+        glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
+            if waiting.get() == n {
+                now();
+            }
+        });
+    });
+    let n2 = now.clone();
+    page.connect_hiding(move |_| n2());
+    tv.connect_unmap(move |_| now());
+}
+
 /// Opens a web link in the browser.
 pub fn open_url(win: &Window, url: &str) {
     crate::ui::lock::expect_return();

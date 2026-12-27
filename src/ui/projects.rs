@@ -112,20 +112,11 @@ pub fn open(win: &Window, id: &str) {
     {
         // Saved as you type (a moment after you stop).
         let id = id.to_string();
-        let pending = Rc::new(std::cell::Cell::new(0u32));
-        tv.buffer().connect_changed(move |b| {
-            let n = pending.get().wrapping_add(1);
-            pending.set(n);
-            let (b, id, pending) = (b.clone(), id.clone(), pending.clone());
-            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(700), move || {
-                if pending.get() != n {
-                    return;
-                }
-                if let Some(mut pr) = store::project(&id) {
-                    pr.instructions = b.text(&b.start_iter(), &b.end_iter(), false).to_string();
-                    store::save_project(&pr);
-                }
-            });
+        widgets::saved_while_typing(&tv, &page, move |text| {
+            if let Some(mut pr) = store::project(&id) {
+                pr.instructions = text;
+                store::save_project(&pr);
+            }
         });
     }
 
@@ -148,19 +139,22 @@ pub fn open(win: &Window, id: &str) {
                 if let Some(mut pr) = store::project(&id) {
                     pr.provider = p.clone();
                     pr.model = m.clone();
-                    store::save_project(&pr);
+                    if !store::save_project(&pr) {
+                        return;
+                    }
                     row2.set_subtitle(&gtk::glib::markup_escape_text(&format!("{} · {}", askcore::models::display_name(&m), providers::name(&p))));
                 }
             });
         });
     }
     g.add(&row);
-    let (w, id2) = (win.clone(), id.to_string());
+    let (w, id2, row2) = (win.clone(), id.to_string(), row.clone());
     g.add(&widgets::button_row(t("Use your default model"), None, Some("edit-undo-symbolic"), move || {
         if let Some(mut pr) = store::project(&id2) {
             pr.provider.clear();
             pr.model.clear();
             if store::save_project(&pr) {
+                row2.set_subtitle(&gtk::glib::markup_escape_text(t("Your default model")));
                 w.toast(t("Saved"));
             }
         }
@@ -209,8 +203,9 @@ pub fn open(win: &Window, id: &str) {
                     let s = s.trim().to_string();
                     if let Some(mut pr) = store::project(&id).filter(|_| !s.is_empty()) {
                         pr.name = s.clone();
-                        store::save_project(&pr);
-                        page.set_title(&s);
+                        if store::save_project(&pr) {
+                            page.set_title(&s);
+                        }
                     }
                 });
             })

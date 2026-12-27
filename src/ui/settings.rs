@@ -19,7 +19,8 @@ pub fn open(win: &Window) {
     fill(win, &body);
     let (w, b) = (win.clone(), body.clone());
     // Coming back from the PIN screens and the providers: show the current state.
-    page.connect_showing(move |_| fill(&w, &b));
+    // (A moment later: the page that goes saves its text first.)
+    page.connect_showing(move |_| refill(&w, &b));
     win.push(&page);
 }
 
@@ -347,17 +348,8 @@ pub fn open_about_you(win: &Window) {
     tv.buffer().set_text(&prefs::load().about_you);
     g.add(&gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).min_content_height(200).max_content_height(420).propagate_natural_height(true).child(&tv).build());
     body.append(&g.root);
-    let pending = std::rc::Rc::new(std::cell::Cell::new(0u32));
-    tv.buffer().connect_changed(move |b| {
-        let n = pending.get().wrapping_add(1);
-        pending.set(n);
-        let (b, pending) = (b.clone(), pending.clone());
-        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(600), move || {
-            if pending.get() == n {
-                let text = b.text(&b.start_iter(), &b.end_iter(), false).to_string();
-                prefs::update(|p| p.about_you = text);
-            }
-        });
+    widgets::saved_while_typing(&tv, &page, |text| {
+        prefs::update(|p| p.about_you = text);
     });
     win.push(&page);
 }

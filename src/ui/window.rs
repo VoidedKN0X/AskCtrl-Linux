@@ -17,6 +17,8 @@ struct Inner {
     win: adw::ApplicationWindow,
     nav: adw::NavigationView,
     toasts: adw::ToastOverlay,
+    /// The last message shown.
+    said: RefCell<Option<(String, adw::Toast)>>,
     tabs: RefCell<Option<adw::ViewStack>>,
     /// What's at the bottom of the navigation stack: "home" or "locked".
     root: RefCell<String>,
@@ -83,7 +85,7 @@ impl Window {
             }
         }
         crate::ui::release::watch(&win, &nav);
-        let this = Self(Rc::new(Inner { win, nav, toasts, tabs: RefCell::new(None), root: RefCell::new(String::new()) }));
+        let this = Self(Rc::new(Inner { win, nav, toasts, said: RefCell::default(), tabs: RefCell::new(None), root: RefCell::new(String::new()) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
     }
@@ -121,7 +123,9 @@ impl Window {
         let home = self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home");
         // On Chats the "New chat" button floats above the bar: the message goes above that too.
         let fab = home && self.0.tabs.borrow().as_ref().and_then(|s| s.visible_child_name()).is_some_and(|n| n == "chats");
-        for (class, on) in [("above-bar", home && !fab), ("above-fab", fab)] {
+        // In a chat it goes above the field where you write, not on it and its Send button.
+        let chat = self.0.nav.visible_page().is_some_and(|p| p.widget_name() == "chat");
+        for (class, on) in [("above-bar", (home && !fab) || chat), ("above-fab", fab)] {
             if on {
                 self.0.toasts.add_css_class(class);
             } else {
@@ -130,6 +134,10 @@ impl Window {
         }
     }
     pub fn toast(&self, t: &str) {
+        self.toast_while(t);
+    }
+    /// The same for something that takes a while: dismiss it when it is done, or what came of it waits behind it.
+    pub fn toast_while(&self, t: &str) -> adw::Toast {
         // A long text wraps (a toast wider than the phone would stick out of the window).
         let toast = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the screen,
@@ -139,7 +147,12 @@ impl Window {
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
         self.lift_toasts();
-        self.0.toasts.add_toast(toast);
+        // The same message again: once, or they wait for each other for as long as there are.
+        if let Some((_, old)) = self.0.said.replace(Some((t.to_string(), toast.clone()))).filter(|(s, _)| s == t) {
+            old.dismiss();
+        }
+        self.0.toasts.add_toast(toast.clone());
+        toast
     }
     pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
         self.0.tabs.replace(s);

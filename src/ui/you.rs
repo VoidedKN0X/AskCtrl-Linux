@@ -49,8 +49,12 @@ pub fn open(win: &Window) {
     let w = win.clone();
     g.add(&widgets::nav_row(t("Settings"), None, Some("emblem-system-symbolic"), move || crate::ui::settings::open(&w)));
     let w = win.clone();
-    let ready: Vec<String> = providers::all().iter().filter(|x| providers::ready(&x.id)).map(|x| x.name.clone()).collect();
-    g.add(&widgets::nav_row(t("Providers and API keys"), Some(&if ready.is_empty() { t("None set up yet").to_string() } else { ready.join(", ") }), Some("dialog-password-symbolic"), move || crate::ui::providers::open(&w)));
+    let ready = || {
+        let ready: Vec<String> = providers::all().iter().filter(|x| providers::ready(&x.id)).map(|x| x.name.clone()).collect();
+        if ready.is_empty() { t("None set up yet").to_string() } else { ready.join(", ") }
+    };
+    let keys = widgets::nav_row(t("Providers and API keys"), Some(&ready()), Some("dialog-password-symbolic"), move || crate::ui::providers::open(&w));
+    g.add(&keys);
     let w = win.clone();
     g.add(&widgets::nav_row(t("About you"), Some(t("Custom instructions for every chat")), Some("askctrl-person-symbolic"), move || crate::ui::settings::open_about_you(&w)));
     let w = win.clone();
@@ -94,5 +98,7 @@ pub fn open(win: &Window) {
         body.append(&gtk::Label::builder().label(s).wrap(true).justify(gtk::Justification::Center).css_classes(["ctrl-label"]).margin_top(10).build());
     }
     let (page, _) = widgets::page(t("You"), &widgets::scroll(&body));
+    // Back from the providers: with the keys there are now.
+    page.connect_showing(move |_| keys.set_subtitle(&gtk::glib::markup_escape_text(&ready())));
     win.push(&page);
 }

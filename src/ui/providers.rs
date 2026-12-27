@@ -95,7 +95,7 @@ fn ask_address(win: &Window, typed: &str, why: Option<&str>) {
 /// Fetches every ready provider's model list (GET /models) and keeps it for the pickers.
 pub fn refresh_lists(win: &Window) {
     let w = win.clone();
-    w.toast(t("Getting the model lists…"));
+    let doing = w.toast_while(t("Getting the model lists…"));
     rt::spawn_local(async move {
         let mut ok = 0;
         let mut failed: Vec<String> = vec![];
@@ -123,6 +123,7 @@ pub fn refresh_lists(win: &Window) {
                 }
             }
         }
+        doing.dismiss();
         if failed.is_empty() {
             w.toast(&crate::i18n::p("Updated {n} model list", "Updated {n} model lists", ok, &[]));
         } else if let Some(e) = refused {
@@ -186,7 +187,7 @@ pub fn open_provider(win: &Window, id: &str) {
     let (w, id2) = (win.clone(), id.to_string());
     g.add(&widgets::button_row(t("Test the connection"), Some(t("Asks for the model list, which costs nothing")), Some("network-transmit-receive-symbolic"), move || {
         let (w, id) = (w.clone(), id2.clone());
-        w.toast(t("Testing…"));
+        let doing = w.toast_while(t("Testing…"));
         rt::spawn_local(async move {
             let id3 = id.clone();
             let r = rt::run(async move {
@@ -194,6 +195,7 @@ pub fn open_provider(win: &Window, id: &str) {
                 api::list_models(&ep).await.map_err(Some)
             })
             .await;
+            doing.dismiss();
             match r {
                 Ok(list) => {
                     let n = list.len() as i64;

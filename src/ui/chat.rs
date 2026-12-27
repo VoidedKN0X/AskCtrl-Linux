@@ -134,6 +134,8 @@ pub fn error_text(e: &ApiError, model: &str) -> String {
         (401 | 403, _) | (_, "authentication_error" | "permission_error") => format!("{}{detail}", t("The API key was refused. Check it in Settings > Providers.")),
         (429, _) | (_, "rate_limit_error") => format!("{}{detail}", t("Too many requests, or your credit ran out. Try again in a moment, or check your account's limits and balance.")),
         (529 | 503, _) | (_, "overloaded_error") => t("The service is overloaded. Try again in a moment.").to_string(),
+        // (Asked for the list of models, not for one of them: it is the address.)
+        (404, _) | (_, "not_found_error") if model.is_empty() => t("The server's answer wasn't understood. Check the server's address.").to_string(),
         (404, _) | (_, "not_found_error") => format!("{}{detail}", f("The model {model} wasn't found. Pick another one.", &[("model", &model)])),
         // The HTTP library's own words (URLs, "client error (SendRequest)") mean nothing to you.
         (0, "connect" | "network") => t("Couldn't reach the server. Check your connection and the server's address.").to_string(),
@@ -650,7 +652,10 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     let composer = gtk::Box::new(gtk::Orientation::Vertical, 6);
     composer.add_css_class("composer");
     let pending_box = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(6).row_spacing(6).max_children_per_line(3).visible(false).build();
-    composer.append(&pending_box);
+    // (Many of them scroll, so that the field and Send stay on the screen.)
+    let pending_scroll = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(200).child(&pending_box).build();
+    pending_box.bind_property("visible", &pending_scroll, "visible").sync_create().build();
+    composer.append(&pending_scroll);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let attach = gtk::MenuButton::builder().icon_name("list-add-symbolic").tooltip_text(t("Attach")).css_classes(["circular", "composer-button"]).valign(gtk::Align::End).build();
     row.append(&attach);
@@ -675,7 +680,7 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     tv.set_content(Some(&scroller));
     tv.add_bottom_bar(&bottom);
     tv.set_bottom_bar_style(adw::ToolbarStyle::Flat);
-    let nav = adw::NavigationPage::builder().title("AskCtrl").child(&tv).build();
+    let nav = adw::NavigationPage::builder().title("AskCtrl").name("chat").child(&tv).build();
 
     let web_toggle = gtk::Switch::builder().valign(gtk::Align::Center).active(c.web_search).build();
     let page = Rc::new(Page {
@@ -1024,9 +1029,16 @@ impl Page {
         let path_ids: Vec<String> = self.conv.borrow().path().iter().map(|x| x.id.clone()).collect();
         let idx = path_ids.iter().position(|x| x == id).unwrap_or(0);
         let mut child = self.messages.first_child();
-        // The empty state isn't there when there are messages: children match the path.
-        for _ in 0..idx {
-            child = child.and_then(|c| c.next_sibling());
+        // The empty state isn't there when there are messages: children match the path, but for other open editors.
+        let mut left = idx;
+        while let Some(c) = &child {
+            if !c.has_css_class("edit-card") {
+                if left == 0 {
+                    break;
+                }
+                left -= 1;
+            }
+            child = c.next_sibling();
         }
         if let Some(old) = child {
             self.messages.insert_child_after(&card, Some(&old));
@@ -1047,6 +1059,10 @@ impl Page {
             let b = tv2.buffer();
             let text = b.text(&b.start_iter(), &b.end_iter(), false).to_string();
             if text.trim().is_empty() && n.attachments.is_empty() {
+                return;
+            }
+            let prov = pg.conv.borrow().provider.clone();
+            if !pg.can_ask(&prov) {
                 return;
             }
             let user = Node { role: Role::User, text, attachments: n.attachments.clone(), created: store::now(), ..Default::default() };
@@ -1255,12 +1271,24 @@ impl Page {
                 (c.provider.clone(), c.model.clone())
             }
         };
-        if !providers::ready(&prov) {
-            self.win.toast(&f("Add your {name} API key first", &[("name", &providers::name(&prov))]));
+        if !self.can_ask(&prov) {
             return;
         }
         generate(&cid, &parent, &prov, &model);
         self.scroll_to_end();
+    }
+
+    /// Whether a question can go out now; says why not.
+    fn can_ask(&self, prov: &str) -> bool {
+        if !providers::ready(prov) {
+            self.win.toast(&f("Add your {name} API key first", &[("name", &providers::name(prov))]));
+            return false;
+        }
+        if !store::available() {
+            self.win.toast(t("This phone's keyring isn't answering, so chats can't be saved now. Try again in a moment."));
+            return false;
+        }
+        true
     }
 
     pub fn send(self: &Rc<Self>) {
@@ -1278,12 +1306,7 @@ impl Page {
             let c = self.conv.borrow();
             (c.provider.clone(), c.model.clone())
         };
-        if !providers::ready(&prov) {
-            self.win.toast(&f("Add your {name} API key first", &[("name", &providers::name(&prov))]));
-            return;
-        }
-        if !store::available() {
-            self.win.toast(t("This phone's keyring isn't answering, so chats can't be saved now. Try again in a moment."));
+        if !self.can_ask(&prov) {
             return;
         }
         let parent = self.conv.borrow().path().last().map(|n| n.id.clone());
@@ -1338,6 +1361,11 @@ impl Page {
         // these are quick enough for files the size the APIs take.
         glib::idle_add_local_once(move || {
             let Some(pg) = pg.upgrade() else { return };
+            // (Again: several files picked at once all passed the check above.)
+            if pg.pending.borrow().len() >= 20 {
+                pg.win.toast(t("Up to 20 attachments per message"));
+                return;
+            }
             match attach_file(&path) {
                 Ok(a) => {
                     pg.pending.borrow_mut().push(a);

@@ -33,8 +33,10 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let body = widgets::column();
     body.set_margin_bottom(widgets::BOTTOM_CLEARANCE);
     outer.append(&widgets::scroll(&body));
+    // (For the button that is built with the rest.)
+    let again: Rc<RefCell<Option<std::rc::Weak<dyn Fn()>>>> = Rc::default();
     let fill: Rc<dyn Fn()> = {
-        let (body, month_only, w) = (body.clone(), month_only.clone(), win.clone());
+        let (body, month_only, w, again) = (body.clone(), month_only.clone(), win.clone(), again.clone());
         Rc::new(move || {
             widgets::clear(&body);
             let c = usage::load();
@@ -106,12 +108,15 @@ pub fn tab(win: &Window) -> gtk::Widget {
                     body.append(&l);
                 }
             }
-            let w2 = w.clone();
+            let (w2, again) = (w.clone(), again.clone());
             let reset = widgets::secondary(t("Reset the counter"), Some("edit-clear-all-symbolic"), move |_| {
-                let w3 = w2.clone();
+                let (w3, again) = (w2.clone(), again.clone());
                 widgets::confirm(&w2, t("Reset the usage counter?"), Some(t("All counts start from zero. Your chats keep what each answer cost.")), t("Reset"), true, move || {
                     if usage::reset() {
                         w3.toast(t("Reset"));
+                        if let Some(fill) = again.borrow().as_ref().and_then(|a| a.upgrade()) {
+                            fill();
+                        }
                     }
                 });
             });
@@ -121,6 +126,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             body.append(&reset);
         })
     };
+    *again.borrow_mut() = Some(Rc::downgrade(&fill));
     {
         let (month_only, fill) = (month_only.clone(), fill.clone());
         chips_box.append(&widgets::chips(vec![(true, t("This month").to_string()), (false, t("All time").to_string())], Some(true), move |v| {

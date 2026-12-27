@@ -227,7 +227,7 @@ impl Conversation {
 
     /// The first user message's text, for a title until you give one.
     pub fn guess_title(&self) -> String {
-        let first = self.path().into_iter().find(|n| n.role == Role::User).map(|n| n.text.clone()).unwrap_or_default();
+        let first = self.path().into_iter().find(|n| n.role == Role::User).map(|n| if n.text.trim().is_empty() { n.attachments.first().map(|a| a.name.clone()).unwrap_or_default() } else { n.text.clone() }).unwrap_or_default();
         let one_line: String = crate::md::maths_plain(&first).split_whitespace().collect::<Vec<_>>().join(" ");
         if one_line.chars().count() > 60 { format!("{}…", one_line.chars().take(58).collect::<String>().trim_end()) } else { one_line }
     }

@@ -223,6 +223,15 @@ pub fn tab(win: &Window) -> gtk::Widget {
         search.connect_search_changed(move |_| fill());
     }
     {
+        // "Add an API key to start" goes once there is one.
+        let fill = fill.clone();
+        body.connect_map(move |_| {
+            if store::chats().is_empty() {
+                fill();
+            }
+        });
+    }
+    {
         let fill = fill.clone();
         let pending = Rc::new(std::cell::Cell::new(false));
         store::watch(&body, move |_| {
