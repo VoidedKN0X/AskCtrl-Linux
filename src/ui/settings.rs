@@ -6,7 +6,7 @@
 use adw::prelude::*;
 
 use crate::data::prefs::{self, Price};
-use crate::data::{backup, lock, providers, store};
+use crate::data::{backup, fprint, lock, providers, store};
 use crate::i18n::{f, t};
 use crate::rt;
 use crate::ui::lock::Request;
@@ -196,22 +196,25 @@ fn fill(win: &Window, body: &gtk::Box) {
             }
             let (w, b, fp2) = (w.clone(), b.clone(), fp2.clone());
             rt::spawn_local(async move {
-                let fingers = crate::ui::lock::fingers().await;
-                if fingers.as_deref().is_none_or(str::is_empty) {
+                if !fprint::available().await {
                     w.toast(t("Set up a fingerprint on this phone first"));
                     fp2.set_active(false);
                     return;
                 }
                 // The PIN first. (Left without it: this page is built again, with the row off.)
-                let (w2, at, fingers) = (w.clone(), lock::locks(), fingers.unwrap_or_default());
+                let (w2, at) = (w.clone(), lock::locks());
                 crate::ui::lock::pin_request(&w, Request::Fingerprint, move || {
                     if lock::locks() != at {
                         return;
                     }
-                    let (w, b, fingers) = (w2.clone(), b.clone(), fingers.clone());
+                    let (w, b, front) = (w2.clone(), b.clone(), w2.widget().clone());
                     w.toast(t("Confirm your fingerprint"));
+                    let stays = crate::ui::lock::page_stays(&w);
                     rt::spawn_local(async move {
-                        let ok = crate::ui::lock::verify_fingerprint_since(at).await && lock::enable_biometric(&fingers);
+                        let matched = fprint::ask(None, || lock::locks() == at && front.is_active() && stays()).await == fprint::Answer::Match;
+                        // (No answer about the fingers: nothing to compare with at the next lock.)
+                        let fingers = if matched { fprint::fingers().await.filter(|f| !f.is_empty()) } else { None };
+                        let ok = lock::locks() == at && fingers.is_some_and(|f| lock::enable_biometric(&f));
                         if lock::locks() != at {
                             return;
                         }
@@ -266,7 +269,7 @@ fn backup_group(win: &Window) -> Group {
                 return;
             }
             let text = backup::export(&prefs::load(), &store::projects(), created.clone());
-            w2.toast(if std::fs::write(&path, text).is_ok() { t("Saved") } else { t("Couldn't write the file") });
+            w2.toast(if crate::data::save_as::write(&path, text.as_bytes()).is_ok() { t("Saved") } else { t("Couldn't write the file") });
         });
     }));
     let w = win.clone();

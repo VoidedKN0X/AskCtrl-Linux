@@ -67,10 +67,9 @@ pub fn tab(win: &Window) -> gtk::Widget {
             body.append(&g.root);
         }
     };
-    let fill = Rc::new(fill);
+    let fill: Rc<dyn Fn()> = Rc::new(fill);
     fill();
-    let f2 = fill.clone();
-    store::watch(&body, move |_| f2());
+    store::watch(&body, move |_| widgets::after_menu(&fill));
     outer.upcast()
 }
 
@@ -195,10 +194,9 @@ pub fn open(win: &Window, id: &str) {
             chats_box.append(&g);
         }
     };
-    let fill = Rc::new(fill);
+    let fill: Rc<dyn Fn()> = Rc::new(fill);
     fill();
-    let f2 = fill.clone();
-    store::watch(&chats_box, move |_| f2());
+    store::watch(&chats_box, move |_| widgets::after_menu(&fill));
 
     // Rename and delete.
     let items: Vec<(String, bool, Rc<dyn Fn()>)> = vec![

@@ -297,9 +297,10 @@ pub fn text(s: &str, css: &[&str]) -> gtk::Label {
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
     match icon {
-        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).can_shrink(true).build())),
+        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).build())),
         None => b.set_label(label),
     }
+    crate::ui::fit::button(&b);
     b.connect_clicked(on);
     b
 }
@@ -409,9 +410,66 @@ pub fn menu_button(items: Vec<(String, bool, Rc<dyn Fn()>)>) -> gtk::MenuButton 
     gtk::MenuButton::builder().icon_name("view-more-symbolic").popover(&pop).css_classes(["flat"]).valign(gtk::Align::Center).tooltip_text(t("More")).build()
 }
 
+thread_local! {
+    static MENU: std::cell::RefCell<glib::WeakRef<gtk::Popover>> = std::cell::RefCell::new(glib::WeakRef::new());
+    static AFTER_MENU: std::cell::RefCell<Vec<std::rc::Weak<dyn Fn()>>> = const { std::cell::RefCell::new(vec![]) };
+    static PRESSED: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
+}
+
+/// Sees when a finger or a mouse button goes down on the window and up again, and takes nothing.
+pub fn watch_press(win: &impl IsA<gtk::Widget>) {
+    use gtk::gdk::EventType::*;
+    let c = gtk::EventControllerLegacy::new();
+    c.set_propagation_phase(gtk::PropagationPhase::Capture);
+    c.connect_event(|_, e| {
+        match e.event_type() {
+            ButtonPress | TouchBegin => PRESSED.set(Some(std::time::Instant::now())),
+            ButtonRelease | TouchEnd | TouchCancel => {
+                PRESSED.set(None);
+                draw_waiting();
+            }
+            _ => {}
+        }
+        glib::Propagation::Proceed
+    });
+    win.add_controller(c);
+}
+
+/// What waited for the menu or the finger, once the click itself is dealt with. That takes a moment: a switch slides over
+/// first and only then says that it was tapped, and one that is gone by then says nothing. 300 ms are enough for that.
+fn draw_waiting() {
+    glib::timeout_add_local_once(std::time::Duration::from_millis(300), || {
+        for draw in AFTER_MENU.with(|l| l.take()) {
+            if let Some(draw) = draw.upgrade() {
+                after_menu(&draw);
+            }
+        }
+    });
+}
+
+/// Runs `draw`, which makes a list's rows anew: now, or as soon as the open menu is gone and no finger is down.
+/// (The menu would go with its row, and so would the button under the finger: that tap did nothing.)
+pub fn after_menu(draw: &Rc<dyn Fn()>) {
+    // (Asked of the menu itself: nothing that could stay set when it goes with its page or under the lock.)
+    // (A finger that never went up, as far as the window saw, doesn't hold the page for longer than 15 s.)
+    let pressed = PRESSED.get().is_some_and(|t| t.elapsed().as_secs() < 15);
+    if !pressed && !MENU.with(|m| m.borrow().upgrade()).is_some_and(|p| p.is_visible() && p.is_mapped()) {
+        return draw();
+    }
+    let draw = Rc::downgrade(draw);
+    AFTER_MENU.with(|l| {
+        let mut l = l.borrow_mut();
+        if !l.iter().any(|d| d.ptr_eq(&draw)) {
+            l.push(draw);
+        }
+    });
+}
+
 /// A popover with one flat button per item (label, destructive, action).
 pub fn menu_popover(items: Vec<(String, bool, Rc<dyn Fn()>)>) -> gtk::Popover {
     let pop = gtk::Popover::new();
+    pop.connect_map(|p| MENU.with(|m| m.borrow().set(Some(p))));
+    pop.connect_unmap(|_| draw_waiting());
     let b = gtk::Box::new(gtk::Orientation::Vertical, 2);
     for (label, destructive, on) in items {
         let btn = gtk::Button::builder().css_classes(["flat"]).build();

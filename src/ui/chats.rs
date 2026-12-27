@@ -216,7 +216,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
             }
         }
     };
-    let fill = Rc::new(fill);
+    let fill: Rc<dyn Fn()> = Rc::new(fill);
     fill();
     {
         let fill = fill.clone();
@@ -232,14 +232,14 @@ pub fn tab(win: &Window) -> gtk::Widget {
             let (fill, pending) = (fill.clone(), pending.clone());
             gtk::glib::idle_add_local_once(move || {
                 pending.set(false);
-                fill();
+                widgets::after_menu(&fill);
             });
         });
     }
     {
         // "Today" turns into "Yesterday".
         let fill = fill.clone();
-        widgets::every(&body, 600, move || fill());
+        widgets::every(&body, 600, move || widgets::after_menu(&fill));
     }
     outer.upcast()
 }

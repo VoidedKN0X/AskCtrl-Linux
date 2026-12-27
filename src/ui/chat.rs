@@ -920,7 +920,7 @@ impl Page {
         if let Some(p) = store::project(&c.project) {
             sub = format!("{sub}\n{}", f("In {project}", &[("project", &p.name)]));
         }
-        b.append(&gtk::Label::builder().label(sub).justify(gtk::Justification::Center).css_classes(["dim-label"]).build());
+        b.append(&gtk::Label::builder().label(sub).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).justify(gtk::Justification::Center).css_classes(["dim-label"]).build());
         b.upcast()
     }
 
@@ -1593,7 +1593,7 @@ pub fn export_markdown(win: &Window, c: &Conversation) {
     fd.save(Some(win.widget()), gio::Cancellable::NONE, move |r| {
         let Ok(file) = r else { return };
         let Some(path) = file.path() else { return };
-        w.toast(if std::fs::write(&path, md.as_bytes()).is_ok() { t("Saved") } else { t("Couldn't write the file") });
+        w.toast(if crate::data::save_as::write(&path, md.as_bytes()).is_ok() { t("Saved") } else { t("Couldn't write the file") });
     });
 }
 
