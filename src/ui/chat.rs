@@ -124,6 +124,9 @@ fn refresh_pages(conv: &str) {
     }
 }
 
+/// Why an address isn't used, and what to do.
+pub const PLAIN_HTTP: &str = "AskCtrl uses plain http:// only for addresses on your own network (like 192.168…, a .lan name or this phone): over the internet, your API key and chats could be read on the way. Use https:// for a server on the internet.";
+
 /// The text of an API error, in your language.
 pub fn error_text(e: &ApiError, model: &str) -> String {
     let detail = if e.message.is_empty() { String::new() } else { format!("\n{}", e.message) };
@@ -135,6 +138,7 @@ pub fn error_text(e: &ApiError, model: &str) -> String {
         // The HTTP library's own words (URLs, "client error (SendRequest)") mean nothing to you.
         (0, "connect" | "network") => t("Couldn't reach the server. Check your connection and the server's address.").to_string(),
         (_, "bad_response") => t("The server's answer wasn't understood. Check the server's address.").to_string(),
+        (0, "plain_http") => format!("{} {}", t(PLAIN_HTTP), t("Nothing was sent. Change the address in Settings > Providers; a saved key stays.")),
         (0, "timeout") => t("The server took too long to answer.").to_string(),
         (400 | 413, _) | (_, "invalid_request_error") => format!("{}{detail}", t("The request was refused.")),
         (s, _) if s > 0 => format!("{}{detail}", f("Error {code}", &[("code", &s)])),
@@ -188,8 +192,8 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
         let ep = match tokio::task::spawn_blocking(move || providers::endpoint(&provider_s)).await.unwrap_or(Ok(None)) {
             Ok(Some(ep)) => ep,
             r => {
-                let kind = if r.is_err() { "keyring" } else { "no_provider" };
-                let _ = tx.send(Ev::Error(ApiError { status: 0, kind: kind.into(), message: String::new() })).await;
+                let e = r.err().unwrap_or(ApiError { status: 0, kind: "no_provider".into(), message: String::new() });
+                let _ = tx.send(Ev::Error(e)).await;
                 return;
             }
         };

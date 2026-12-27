@@ -242,12 +242,33 @@ pub fn confirm(win: &Window, title: &str, body: Option<&str>, confirm_label: &st
     d.present(Some(win.widget()));
 }
 
+/// Says something that is too long for a toast.
+pub fn tell(win: &Window, title: &str, body: &str) {
+    let d = adw::AlertDialog::new(Some(title), Some(body));
+    d.add_response("ok", t("OK"));
+    d.present(Some(win.widget()));
+}
+
 /// Asks for a line of text.
 pub fn prompt(win: &Window, title: &str, body: Option<&str>, initial: &str, placeholder: &str, confirm_label: &str, purpose: gtk::InputPurpose, on: impl Fn(String) + 'static) {
+    prompt_again(win, title, body, initial, None, placeholder, confirm_label, purpose, on);
+}
+
+/// The same once more, with why what was typed (`initial`) can't be used.
+#[allow(clippy::too_many_arguments)]
+pub fn prompt_again(win: &Window, title: &str, body: Option<&str>, initial: &str, why: Option<&str>, placeholder: &str, confirm_label: &str, purpose: gtk::InputPurpose, on: impl Fn(String) + 'static) {
     let d = adw::AlertDialog::new(Some(title), body);
     let e = gtk::Entry::builder().text(initial).placeholder_text(placeholder).input_purpose(purpose).activates_default(true).build();
     e.update_property(&[gtk::accessible::Property::Label(title)]);
-    d.set_extra_child(Some(&e));
+    match why {
+        None => d.set_extra_child(Some(&e)),
+        Some(why) => {
+            let b = gtk::Box::new(gtk::Orientation::Vertical, 10);
+            b.append(&e);
+            b.append(&gtk::Label::builder().label(why).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).css_classes(["error-text"]).build());
+            d.set_extra_child(Some(&b));
+        }
+    }
     d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("ok"));
@@ -260,6 +281,18 @@ pub fn prompt(win: &Window, title: &str, body: Option<&str>, initial: &str, plac
     });
     d.present(Some(win.widget()));
     e.grab_focus();
+    if why.is_some() {
+        // To go on with what you typed: while it opens, the dialog selects all of it, more than once, and the
+        // next key would wipe it.
+        let opened = std::time::Instant::now();
+        e.add_tick_callback(move |e, _| {
+            if e.selection_bounds().is_some() {
+                let end = e.text().chars().count() as i32;
+                e.select_region(end, end);
+            }
+            if opened.elapsed().as_millis() < 1000 { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
+        });
+    }
 }
 
 // ---------------------------------------------------------------- states

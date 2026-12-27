@@ -3,13 +3,14 @@
 //! and the OpenAI-compatible servers you add (Ollama, OpenRouter, llama.cpp, vLLM, LM Studio…).
 
 use adw::prelude::*;
-use askcore::api;
+use askcore::api::{self, ApiError};
 use askcore::models::Kind;
 
 use crate::data::prefs::{self, CustomEndpoint};
 use crate::data::{keys, providers};
 use crate::i18n::{f, t};
 use crate::rt;
+use crate::ui::chat::{PLAIN_HTTP, error_text};
 use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
 
@@ -63,11 +64,24 @@ pub fn open(win: &Window) {
 }
 
 fn add_server(win: &Window) {
+    ask_address(win, "http://127.0.0.1:11434/v1", None);
+}
+
+/// Why this address can't be saved, or None when it can.
+fn refusal(url: &str) -> Option<&'static str> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Some(t("The address must start with http:// or https://"));
+    }
+    (!providers::address_ok(url)).then(|| t(PLAIN_HTTP))
+}
+
+fn ask_address(win: &Window, typed: &str, why: Option<&str>) {
     let w = win.clone();
-    widgets::prompt(win, t("Add a server"), Some(t("Its address, with /v1 at the end")), "http://127.0.0.1:11434/v1", "https://…/v1", t("Add"), gtk::InputPurpose::Url, move |url| {
+    widgets::prompt_again(win, t("Add a server"), Some(t("Its address, with /v1 at the end")), typed, why, "https://…/v1", t("Add"), gtk::InputPurpose::Url, move |url| {
         let url = url.trim().trim_end_matches('/').to_string();
-        if !(url.starts_with("http://") || url.starts_with("https://")) {
-            w.toast(t("The address must start with http:// or https://"));
+        // Asked again with the reason, and with what you typed.
+        if let Some(why) = refusal(&url) {
+            ask_address(&w, &url, Some(why));
             return;
         }
         let host = url.split("://").nth(1).unwrap_or(&url).split('/').next().unwrap_or("").to_string();
@@ -85,14 +99,15 @@ pub fn refresh_lists(win: &Window) {
     rt::spawn_local(async move {
         let mut ok = 0;
         let mut failed: Vec<String> = vec![];
+        let mut refused: Option<ApiError> = None;
         for p in providers::all() {
             if !providers::ready(&p.id) {
                 continue;
             }
             let id = p.id.clone();
             let r = rt::run(async move {
-                let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&id)).await.unwrap_or(Ok(None)).ok().flatten() else { return Err(String::new()) };
-                api::list_models(&ep).await.map_err(|e| e.message)
+                let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&id)).await.unwrap_or(Ok(None))? else { return Ok(vec![]) };
+                api::list_models(&ep).await
             })
             .await;
             match r {
@@ -102,11 +117,16 @@ pub fn refresh_lists(win: &Window) {
                         x.model_lists.insert(p.id.clone(), list);
                     });
                 }
-                _ => failed.push(p.name.clone()),
+                r => {
+                    failed.push(p.name.clone());
+                    refused = refused.or(r.err().filter(|e| e.kind == "plain_http"));
+                }
             }
         }
         if failed.is_empty() {
             w.toast(&crate::i18n::p("Updated {n} model list", "Updated {n} model lists", ok, &[]));
+        } else if let Some(e) = refused {
+            widgets::tell(&w, &f("Couldn't get the models of {names}", &[("names", &failed.join(", "))]), &error_text(&e, ""));
         } else {
             w.toast(&f("Couldn't get the models of {names}", &[("names", &failed.join(", "))]));
         }
@@ -170,7 +190,7 @@ pub fn open_provider(win: &Window, id: &str) {
         rt::spawn_local(async move {
             let id3 = id.clone();
             let r = rt::run(async move {
-                let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&id3)).await.unwrap_or(Ok(None)).ok().flatten() else { return Err(None) };
+                let Some(ep) = tokio::task::spawn_blocking(move || providers::endpoint(&id3)).await.unwrap_or(Ok(None)).map_err(Some)? else { return Err(None) };
                 api::list_models(&ep).await.map_err(Some)
             })
             .await;
@@ -182,7 +202,8 @@ pub fn open_provider(win: &Window, id: &str) {
                     });
                     w.toast(&crate::i18n::p("It works: {n} model", "It works: {n} models", n, &[]));
                 }
-                Err(Some(e)) => w.toast(&crate::ui::chat::error_text(&e, "")),
+                Err(Some(e)) if e.kind == "plain_http" => widgets::tell(&w, t("This address isn't used"), t(PLAIN_HTTP)),
+                Err(Some(e)) => w.toast(&error_text(&e, "")),
                 Err(None) => w.toast(t("Something went wrong.")),
             }
         });
@@ -219,12 +240,25 @@ pub fn open_provider(win: &Window, id: &str) {
     let g = Group::new(Some(t("Server")));
     let url_row = adw::EntryRow::builder().title(t("Address")).text(&prov.base_url).show_apply_button(true).input_purpose(gtk::InputPurpose::Url).build();
     url_row.add_prefix(&widgets::row_tile("network-server-symbolic"));
+    // Says why an address isn't used: the one just typed, or one saved earlier.
+    let why = gtk::Label::builder().wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).margin_top(12).margin_bottom(12).margin_start(14).margin_end(14).css_classes(["error-text"]).build();
+    let why_row = gtk::ListBoxRow::builder().child(&why).activatable(false).selectable(false).focusable(false).build();
+    let say = {
+        let (why, row) = (why.clone(), why_row.clone());
+        move |r: Option<&str>| {
+            why.set_label(r.unwrap_or(""));
+            row.set_visible(r.is_some());
+        }
+    };
+    say(refusal(&prov.base_url));
     {
-        let (w, id) = (win.clone(), id.to_string());
+        let (w, id, say) = (win.clone(), id.to_string(), say.clone());
         url_row.connect_apply(move |e| {
             let u = e.text().trim().trim_end_matches('/').to_string();
-            if !(u.starts_with("http://") || u.starts_with("https://")) {
-                w.toast(t("The address must start with http:// or https://"));
+            // The saved address stays.
+            let no = refusal(&u);
+            say(no);
+            if no.is_some() {
                 return;
             }
             let saved = prefs::change(|p| match id.as_str() {
@@ -242,6 +276,7 @@ pub fn open_provider(win: &Window, id: &str) {
         });
     }
     g.add(&url_row);
+    g.add(&why_row);
     if builtin {
         g.set_footer(Some(t("Leave as it is unless you use a gateway or proxy that speaks the same API.")));
         let (w, id) = (win.clone(), id.to_string());
@@ -250,6 +285,7 @@ pub fn open_provider(win: &Window, id: &str) {
             let u = if id == providers::ANTHROPIC { api::ANTHROPIC_URL } else { api::OPENAI_URL };
             let saved = prefs::change(|p| if id == providers::ANTHROPIC { p.anthropic_url = u.into() } else { p.openai_url = u.into() });
             ur.set_text(u);
+            say(refusal(u));
             if saved.1 {
                 w.toast(t("Saved"));
             }

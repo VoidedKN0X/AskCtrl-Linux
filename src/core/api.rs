@@ -895,6 +895,41 @@ mod tests {
         }
     }
 
+    /// The key goes to the server of the address only: an answer that points to another one is an
+    /// error, one that points to another page of the same server is followed.
+    #[test]
+    fn a_redirect_never_takes_the_key_elsewhere() {
+        use std::io::{Read, Write};
+        let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        other.set_nonblocking(true).unwrap();
+        let elsewhere = format!("http://127.0.0.1:{}/v1/models", other.local_addr().unwrap().port());
+        for (to, fine) in [(elsewhere.as_str(), false), ("http://example.invalid/v1/models", false), ("/moved", true)] {
+            for kind in [Kind::Anthropic, Kind::OpenAI, Kind::Compatible] {
+                let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+                let port = l.local_addr().unwrap().port();
+                let to = to.to_string();
+                std::thread::spawn(move || {
+                    for c in l.incoming() {
+                        let Ok(mut c) = c else { return };
+                        let mut buf = [0u8; 65536];
+                        let n = c.read(&mut buf).unwrap_or(0);
+                        let moved = String::from_utf8_lossy(&buf[..n]).starts_with("GET /moved");
+                        let body = r#"{"data":[{"id":"m"}]}"#;
+                        let _ = if moved { write!(c, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()) } else { write!(c, "HTTP/1.1 307 Temporary Redirect\r\nLocation: {to}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n") };
+                    }
+                });
+                let ep = Endpoint { kind, base_url: format!("http://127.0.0.1:{port}"), key: Some("k".into()) };
+                let r = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(list_models(&ep));
+                if fine {
+                    assert_eq!(r.unwrap().len(), 1);
+                } else {
+                    assert_eq!(r.unwrap_err().status, 307);
+                }
+            }
+        }
+        assert!(other.accept().is_err(), "nobody came to the other server");
+    }
+
     fn feed_all<P>(text: &str, mut f: impl FnMut(&sse::Event) -> Vec<Ev>, _p: &P) -> Vec<Ev> {
         let mut sp = sse::Parser::new();
         let mut out = vec![];

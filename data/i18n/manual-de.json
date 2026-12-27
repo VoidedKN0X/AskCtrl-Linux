@@ -362,5 +362,8 @@
 "Your projects can't be read now": "Deine Projekte können jetzt nicht gelesen werden",
 "This phone's keyring isn't answering, and it keeps the key to them. Nothing is lost: they come back by themselves when the keyring answers.": "Der Schlüsselbund dieses Telefons antwortet nicht, und er bewahrt den Schlüssel dazu auf. Es ist nichts verloren: Sie kommen von selbst zurück, sobald der Schlüsselbund antwortet.",
 "Not everything could be deleted. Try again.": "Nicht alles konnte gelöscht werden. Versuche es noch einmal.",
-"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?"
+"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+"AskCtrl uses plain http:// only for addresses on your own network (like 192.168…, a .lan name or this phone): over the internet, your API key and chats could be read on the way. Use https:// for a server on the internet.": "AskCtrl nutzt einfaches http:// nur für Adressen in deinem eigenen Netz (wie 192.168…, ein .lan-Name oder dieses Telefon): Über das Internet könnten dein API-Schlüssel und deine Chats unterwegs mitgelesen werden. Nutze https:// für einen Server im Internet.",
+"Nothing was sent. Change the address in Settings > Providers; a saved key stays.": "Es wurde nichts gesendet. Ändere die Adresse in Einstellungen > Anbieter; ein gespeicherter Schlüssel bleibt.",
+"This address isn't used": "Diese Adresse wird nicht genutzt"
 }

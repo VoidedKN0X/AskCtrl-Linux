@@ -372,5 +372,8 @@
 "Your projects can't be read now": "Je projecten kunnen nu niet worden gelezen",
 "This phone's keyring isn't answering, and it keeps the key to them. Nothing is lost: they come back by themselves when the keyring answers.": "De sleutelbos van deze telefoon antwoordt niet, en die bewaart de sleutel ervan. Er is niets verloren: ze komen vanzelf terug als de sleutelbos antwoordt.",
 "Not everything could be deleted. Try again.": "Niet alles kon gewist worden. Probeer het opnieuw.",
-"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?"
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"AskCtrl uses plain http:// only for addresses on your own network (like 192.168…, a .lan name or this phone): over the internet, your API key and chats could be read on the way. Use https:// for a server on the internet.": "AskCtrl gebruikt gewoon http:// alleen voor adressen op je eigen netwerk (zoals 192.168…, een .lan-naam of deze telefoon): via internet kunnen je API-sleutel en chats onderweg worden meegelezen. Gebruik https:// voor een server op internet.",
+"Nothing was sent. Change the address in Settings > Providers; a saved key stays.": "Er is niets verstuurd. Wijzig het adres in Instellingen > Providers; een bewaarde sleutel blijft.",
+"This address isn't used": "Dit adres wordt niet gebruikt"
 }

@@ -2,10 +2,10 @@
 //! The providers you can talk to: Anthropic (Claude) and OpenAI with your API keys, and the
 //! OpenAI-compatible servers you added. Each has an id ("anthropic", "openai", "ep-…").
 
-use askcore::api::Endpoint;
+use askcore::api::{ApiError, Endpoint};
 use askcore::models::{self, Kind};
 
-use crate::data::{keys, prefs};
+use crate::data::{guard, keys, prefs};
 
 pub const ANTHROPIC: &str = "anthropic";
 pub const OPENAI: &str = "openai";
@@ -48,11 +48,28 @@ pub fn ready(id: &str) -> bool {
 }
 
 /// The endpoint to call, with the key from the keyring (call off the main thread the first time).
-/// Err: the keyring didn't answer, so the key isn't known.
-pub fn endpoint(id: &str) -> Result<Option<Endpoint>, ()> {
+/// Every request gets its address here, so one that was saved earlier or came with a backup is
+/// checked too. Err: "plain_http" (the address may not be used, and the key wasn't even read) or
+/// "keyring" (it didn't answer, so the key isn't known).
+pub fn endpoint(id: &str) -> Result<Option<Endpoint>, ApiError> {
     let Some(p) = get(id) else { return Ok(None) };
-    let key = keys::secret(&p.id)?;
+    let err = |kind: &str| ApiError { status: 0, kind: kind.into(), message: String::new() };
+    if !address_ok(&p.base_url) {
+        return Err(err("plain_http"));
+    }
+    let key = keys::secret(&p.id).map_err(|_| err("keyring"))?;
     Ok(Some(Endpoint { kind: p.kind, base_url: p.base_url, key }))
+}
+
+/// Whether the key and the chats may be sent to `url`: https anywhere, http only on this phone and
+/// the home network. Checked as the HTTP library reads the address: "http://example%2eorg" and
+/// "http://134744072" have no dot, but lead to the internet.
+pub fn address_ok(url: &str) -> bool {
+    match reqwest::Url::parse(url.trim()) {
+        Ok(u) => guard::plain_http_ok(u.as_str()),
+        // No address at all: nothing can be sent to it, and the request says so.
+        Err(_) => !url.trim().to_lowercase().starts_with("http:"),
+    }
 }
 
 /// The models to offer for a provider: its fetched list, or the known ones, plus the ones you typed.
@@ -88,4 +105,19 @@ pub fn kind(id: &str) -> Kind {
 pub fn short_model(model: &str) -> String {
     let n = models::display_name(model);
     n.strip_prefix("Claude ").map(str::to_string).unwrap_or(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::address_ok;
+
+    #[test]
+    fn plain_http_only_at_home() {
+        for ok in ["https://api.example.org/v1", "http://127.0.0.1:11434/v1", "http://localhost:8080/v1", "http://192.168.0.10:8080/v1", "http://nas.lan/v1", "http://nas/v1", "http://[::1]:8080/v1", " http://10.0.0.2/v1 "] {
+            assert!(address_ok(ok), "{ok}");
+        }
+        for no in ["http://example.org/v1", "HTTP://example.org/v1", "http:example.org", "http://192.0.2.1/v1", "http://example%2eorg/v1", "http://example\u{3002}org/v1", "http://134744072/v1", "http://0x08080808/v1", "http://example.org\\@nas/v1", "http://nas@example.org/v1", "http://"] {
+            assert!(!address_ok(no), "{no}");
+        }
+    }
 }
