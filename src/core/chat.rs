@@ -30,6 +30,9 @@ pub struct Attachment {
     pub mime: String,
     pub size: u64,
     pub kind: AttachKind,
+    /// The chat has said that this file can't be opened any more (it says so once).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub loss_said: bool,
 }
 
 /// A source a web search found (shown under the answer).

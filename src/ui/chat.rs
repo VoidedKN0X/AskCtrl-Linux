@@ -162,6 +162,57 @@ fn system_prompt(c: &Conversation) -> String {
     parts.join("\n\n")
 }
 
+/// What a running answer sends to the chat.
+enum Out {
+    Ev(Ev),
+    /// Files of earlier messages that can't be opened any more, and that the chat hasn't named yet.
+    Lost(Vec<Attachment>),
+}
+
+/// One more line under the answer.
+fn note(notes: &mut String, line: &str) {
+    if !notes.is_empty() {
+        notes.push('\n');
+    }
+    notes.push_str(line);
+}
+
+/// The messages as sent, and the lost files to name in the chat. A file that can't be opened any more stops the
+/// message it came with; from an earlier one it is left out, and the model reads which file is missing there.
+fn turns(path: &[Node], anthropic: bool, open: impl Fn(&str) -> Result<Vec<u8>, store::NoBlob>) -> Result<(Vec<Turn>, Vec<Attachment>), ApiError> {
+    let failed = |kind: &str, message: String| ApiError { status: 0, kind: kind.into(), message };
+    let (mut turns, mut unsaid) = (vec![], vec![]);
+    for (i, n) in path.iter().enumerate() {
+        let (mut files, mut lost) = (vec![], vec![]);
+        for a in &n.attachments {
+            match open(&a.blob) {
+                Ok(data) => files.push(api::File { name: a.name.clone(), mime: a.mime.clone(), kind: a.kind, data }),
+                Err(store::NoBlob::Silent) => return Err(failed("files_silent", String::new())),
+                Err(store::NoBlob::Lost) => lost.push(a),
+            }
+        }
+        let names = lost.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ");
+        if i + 1 == path.len() && !lost.is_empty() {
+            return Err(failed("file_lost", names));
+        }
+        let mut text = n.text.clone();
+        if !lost.is_empty() {
+            if !text.is_empty() {
+                text.push_str("\n\n");
+            }
+            text.push_str(&format!("[Attached here, but no longer available on the user's device, so you can't see it: {names}]"));
+        }
+        unsaid.extend(lost.into_iter().filter(|a| !a.loss_said).cloned());
+        turns.push(Turn {
+            role: n.role,
+            text,
+            files,
+            raw: if anthropic && providers::kind(&n.provider) == Kind::Anthropic && n.stop != "stopped" && n.stop != "error" { n.raw.clone() } else { None },
+        });
+    }
+    Ok((turns, unsaid))
+}
+
 /// Writes a new answer under the message `user_node`, with the chat's model (or the one given).
 fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
     if generating(conv_id).is_some() {
@@ -188,29 +239,30 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
         caching: p.caching,
         fallbacks: p.fallbacks,
     };
-    let (tx, rx) = async_channel::unbounded::<Ev>();
+    let (tx, rx) = async_channel::unbounded::<Out>();
     let provider_s = provider.to_string();
     let task = rt::rt().spawn(async move {
         let ep = match tokio::task::spawn_blocking(move || providers::endpoint(&provider_s)).await.unwrap_or(Ok(None)) {
             Ok(Some(ep)) => ep,
             r => {
                 let e = r.err().unwrap_or(ApiError { status: 0, kind: "no_provider".into(), message: String::new() });
-                let _ = tx.send(Ev::Error(e)).await;
+                let _ = tx.send(Out::Ev(Ev::Error(e))).await;
                 return;
             }
         };
         // Attachments: opened (decrypted) here, off the main thread.
-        let turns: Vec<Turn> = path
-            .iter()
-            .map(|n| Turn {
-                role: n.role,
-                text: n.text.clone(),
-                files: n.attachments.iter().filter_map(|a| store::blob(&a.blob).map(|data| api::File { name: a.name.clone(), mime: a.mime.clone(), kind: a.kind, data })).collect(),
-                raw: if kind == Kind::Anthropic && providers::kind(&n.provider) == Kind::Anthropic && n.stop != "stopped" && n.stop != "error" { n.raw.clone() } else { None },
-            })
-            .collect();
+        let (turns, lost) = match turns(&path, kind == Kind::Anthropic, store::blob) {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = tx.send(Out::Ev(Ev::Error(e))).await;
+                return;
+            }
+        };
+        if !lost.is_empty() {
+            let _ = tx.send(Out::Lost(lost)).await;
+        }
         let send = move |e: Ev| {
-            let _ = tx.send_blocking(e);
+            let _ = tx.send_blocking(Out::Ev(e));
         };
         api::stream(&ep, &params, &turns, &send).await;
     });
@@ -224,6 +276,16 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
             if generating(&conv).as_deref() != Some(node_id.as_str()) {
                 return;
             }
+            let ev = match ev {
+                Out::Ev(ev) => ev,
+                Out::Lost(files) => {
+                    let names: Vec<&str> = files.iter().map(|a| a.name.as_str()).collect();
+                    note(&mut live.borrow_mut().notice, &f("{name} can't be opened any more. The message was sent without it.", &[("name", &names.join(", "))]));
+                    store::loss_said(&conv, &files.iter().map(|a| a.blob.clone()).collect::<Vec<_>>());
+                    tell(&conv);
+                    continue;
+                }
+            };
             match ev {
                 Ev::Text(s) => live.borrow_mut().text.push_str(&s),
                 Ev::Thinking(s) => live.borrow_mut().thinking.push_str(&s),
@@ -239,7 +301,8 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
                 }
                 Ev::Notice(n) => {
                     let parts: Vec<&str> = n.splitn(3, ':').collect();
-                    live.borrow_mut().notice = if parts.len() == 3 && parts[0] == "fallback" { f("{to} answered after {from} declined.", &[("to", &models::display_name(parts[2])), ("from", &models::display_name(parts[1]))]) } else { n };
+                    let n = if parts.len() == 3 && parts[0] == "fallback" { f("{to} answered after {from} declined.", &[("to", &models::display_name(parts[2])), ("from", &models::display_name(parts[1]))]) } else { n };
+                    note(&mut live.borrow_mut().notice, &n);
                 }
                 Ev::Done(o) => {
                     GENS.with(|g| g.borrow_mut().remove(&conv));
@@ -271,12 +334,13 @@ fn generate(conv_id: &str, user_node: &str, provider: &str, model: &str) {
                 Ev::Error(e) => {
                     GENS.with(|g| g.borrow_mut().remove(&conv));
                     let l = live.borrow().clone();
-                    let msg = if e.kind == "no_provider" { t("This chat's provider is gone. Pick another model.").to_string() } else if e.kind == "keyring" { t("This phone's keyring isn't answering, so your API key can't be read. It's still there. Try again.").to_string() } else { error_text(&e, &model) };
+                    let msg = if e.kind == "no_provider" { t("This chat's provider is gone. Pick another model.").to_string() } else if e.kind == "keyring" { t("This phone's keyring isn't answering, so your API key can't be read. It's still there. Try again.").to_string() } else if e.kind == "files_silent" { t("This phone's keyring isn't answering, so the files in this chat can't be opened. They're still there. Try again.").to_string() } else if e.kind == "file_lost" { f("{name} can't be opened any more, so this message wasn't sent. Add the file again in a new message.", &[("name", &e.message)]) } else { error_text(&e, &model) };
                     if let Some(mut c) = store::chat(&conv) {
                         if let Some(n) = c.node_mut(&node_id) {
                             n.text = l.text;
                             n.thinking = l.thinking;
                             n.sources = l.sources;
+                            n.notice = l.notice;
                             n.stop = "error".into();
                             n.error = msg;
                         }
@@ -328,11 +392,14 @@ pub fn attach_file(path: &std::path::Path) -> Result<Attachment, String> {
             // No loader for it here (WebP without its loader): sent as it is when it's small enough.
             Err(_) if meta.len() <= 3_500_000 => {
                 let blob = store::put_blob(&std::fs::read(path).map_err(|_| t("Couldn't read the file").to_string())?).ok_or_else(|| t("Couldn't save the attachment (is the keyring unlocked?)").to_string())?;
-                return Ok(Attachment { blob, name, mime, size: meta.len(), kind: AttachKind::Image });
+                return Ok(Attachment { blob, name, mime, size: meta.len(), kind: AttachKind::Image, loss_said: false });
             }
             Err(_) => return Err(t("Couldn't open the image").into()),
         };
-        if pb.width() > MAX_IMAGE_SIDE || pb.height() > MAX_IMAGE_SIDE || meta.len() > 3_500_000 {
+        // (The mark that says how the phone was held is lost with the smaller size, and the models and GTK don't read it.)
+        let turned = pb.option("orientation").is_some_and(|o| o != "1");
+        let pb = if turned { pb.apply_embedded_orientation().unwrap_or(pb) } else { pb };
+        if turned || pb.width() > MAX_IMAGE_SIDE || pb.height() > MAX_IMAGE_SIDE || meta.len() > 3_500_000 {
             let scale = (MAX_IMAGE_SIDE as f64 / pb.width().max(pb.height()) as f64).min(1.0);
             let small = pb.scale_simple(((pb.width() as f64 * scale) as i32).max(1), ((pb.height() as f64 * scale) as i32).max(1), gtk::gdk_pixbuf::InterpType::Bilinear).ok_or_else(|| t("Couldn't open the image").to_string())?;
             let small = if small.has_alpha() { small.composite_color_simple(small.width(), small.height(), gtk::gdk_pixbuf::InterpType::Nearest, 255, 8, 0xFFFFFF, 0xFFFFFF).unwrap_or(small) } else { small };
@@ -360,7 +427,7 @@ pub fn attach_file(path: &std::path::Path) -> Result<Attachment, String> {
         (AttachKind::Text, "text/plain".to_string(), b)
     };
     let blob = store::put_blob(&bytes).ok_or_else(|| t("Couldn't save the attachment (is the keyring unlocked?)").to_string())?;
-    Ok(Attachment { blob, name, mime, size: bytes.len() as u64, kind })
+    Ok(Attachment { blob, name, mime, size: bytes.len() as u64, kind, loss_said: false })
 }
 
 /// CameraCtrl, when it is installed: it takes one photo for another app (`--take-photo FILE`).
@@ -372,7 +439,7 @@ fn thumbnail(a: &Attachment) -> Option<gdk::Texture> {
     if let Some(t) = THUMBS.with(|t| t.borrow().get(&a.blob).cloned()) {
         return Some(t);
     }
-    let bytes = store::blob(&a.blob).filter(|b| crate::picsize::opens(b, crate::picsize::OWN))?;
+    let bytes = store::blob(&a.blob).ok().filter(|b| crate::picsize::opens(b, crate::picsize::OWN))?;
     let tex = gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()?;
     THUMBS.with(|t| t.borrow_mut().insert(a.blob.clone(), tex.clone()));
     Some(tex)
@@ -390,9 +457,10 @@ fn attachment_chip(a: &Attachment, remove: Option<Rc<dyn Fn()>>) -> gtk::Widget 
         if let Some(tex) = thumbnail(a) {
             let pic = gtk::Picture::for_paintable(&tex);
             pic.set_content_fit(gtk::ContentFit::Cover);
-            pic.set_size_request(44, 44);
-            pic.add_css_class("attach-thumb");
-            b.append(&pic);
+            // Over a square of its size: by itself the picture takes all the room the message has.
+            let square = gtk::Overlay::builder().child(&adw::Bin::builder().width_request(44).height_request(44).build()).overflow(gtk::Overflow::Hidden).valign(gtk::Align::Center).css_classes(["attach-thumb"]).build();
+            square.add_overlay(&pic);
+            b.append(&square);
         }
     } else {
         b.append(&gtk::Image::builder().icon_name(if a.kind == AttachKind::Pdf { "x-office-document-symbolic" } else { "text-x-generic-symbolic" }).pixel_size(20).css_classes(["row-tile"]).build());
@@ -1727,3 +1795,47 @@ pub fn model_picker(win: &Window, provider: &str, model: &str, on: impl Fn(Strin
     d.present(Some(win.widget()));
 }
 
+
+#[cfg(test)]
+mod lost_files {
+    use super::*;
+
+    fn node(role: Role, text: &str, files: &[&str]) -> Node {
+        Node { role, text: text.into(), attachments: files.iter().map(|f| Attachment { blob: f.to_string(), name: format!("{f}.jpg"), ..Default::default() }).collect(), ..Default::default() }
+    }
+
+    fn open(id: &str) -> Result<Vec<u8>, store::NoBlob> {
+        match id {
+            "gone" | "bad" => Err(store::NoBlob::Lost),
+            "asleep" => Err(store::NoBlob::Silent),
+            _ => Ok(vec![1]),
+        }
+    }
+
+    #[test]
+    fn stops_the_message_it_came_with() {
+        let e = turns(&[node(Role::User, "look", &["ok", "gone", "bad"])], false, open).err().unwrap();
+        assert_eq!((e.kind.as_str(), e.message.as_str()), ("file_lost", "gone.jpg, bad.jpg"));
+    }
+
+    #[test]
+    fn an_earlier_one_is_named_once_and_the_chat_goes_on() {
+        let mut path = vec![node(Role::User, "look", &["ok", "gone"]), node(Role::Assistant, "a cat", &[]), node(Role::User, "", &["bad"]), node(Role::User, "and now?", &["ok"])];
+        let (t, lost) = turns(&path, false, open).unwrap();
+        assert_eq!(t.iter().map(|t| t.files.len()).collect::<Vec<_>>(), [1, 0, 0, 1]);
+        assert!(t[0].text.starts_with("look\n\n[") && t[0].text.contains("gone.jpg") && !t[0].text.contains("ok.jpg"));
+        assert!(t[2].text.starts_with('[') && t[2].text.contains("bad.jpg"));
+        assert_eq!((t[1].text.as_str(), t[3].text.as_str()), ("a cat", "and now?"));
+        assert_eq!(lost.iter().map(|a| a.blob.as_str()).collect::<Vec<_>>(), ["gone", "bad"]);
+        path.iter_mut().flat_map(|n| &mut n.attachments).for_each(|a| a.loss_said = true);
+        let (t, lost) = turns(&path, false, open).unwrap();
+        assert!(lost.is_empty() && t[0].text.contains("gone.jpg"));
+    }
+
+    #[test]
+    fn a_silent_keyring_loses_nothing() {
+        for path in [vec![node(Role::User, "a", &["asleep"])], vec![node(Role::User, "a", &["asleep", "gone"]), node(Role::User, "b", &[])]] {
+            assert_eq!(turns(&path, false, open).err().unwrap().kind, "files_silent");
+        }
+    }
+}

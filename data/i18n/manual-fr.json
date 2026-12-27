@@ -1,4 +1,7 @@
 {
+"{name} can't be opened any more. The message was sent without it.": "Impossible à ouvrir désormais : {name}. Le reste du message a été envoyé.",
+"{name} can't be opened any more, so this message wasn't sent. Add the file again in a new message.": "Impossible à ouvrir désormais : {name}. Ce message n’a donc pas été envoyé. Ajoutez à nouveau le fichier dans un nouveau message.",
+"This phone's keyring isn't answering, so the files in this chat can't be opened. They're still there. Try again.": "Le trousseau de clés de ce téléphone ne répond pas, les fichiers de cette discussion ne peuvent donc pas être ouverts. Ils sont toujours là. Réessayez.",
 "GOOGLE-FREE · TELEMETRY-FREE · AARCH64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · AARCH64",
 "A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock.": "Un fichier avec vos réglages, serveurs, prix, instructions personnalisées et projets. Jamais une clé API, une discussion ou votre verrouillage.",
 "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte.",

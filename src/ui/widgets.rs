@@ -407,10 +407,19 @@ pub fn open_url(win: &Window, url: &str) {
 
 // ---------------------------------------------------------------- more pieces
 
+/// Before a part is built again: without this GTK gives the focus of a tapped button that goes to the first button of
+/// the page, and the page jumps there.
+pub fn let_go(part: &impl IsA<gtk::Widget>) {
+    if let Some(root) = part.root().filter(|r| r.focus().is_some_and(|w| w.is_ancestor(part))) {
+        root.set_focus(None::<&gtk::Widget>);
+    }
+}
+
 /// Removes every child of a box.
 /// Empties `b` for good: the removed content is released (its handlers often hold it, so it would
 /// otherwise stay in memory every time a list is built again).
 pub fn clear(b: &gtk::Box) {
+    let_go(b);
     while let Some(c) = b.first_child() {
         b.remove(&c);
         crate::ui::release::removed(&c);

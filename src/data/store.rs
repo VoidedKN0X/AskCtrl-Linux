@@ -336,12 +336,30 @@ pub fn put_blob(bytes: &[u8]) -> Option<String> {
     write_sealed(&blobs_dir().join(format!("{id}.blob")), bytes).then_some(id)
 }
 
-pub fn blob(id: &str) -> Option<Vec<u8>> {
+/// Why an attachment can't be opened.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum NoBlob {
+    /// The keyring doesn't answer: the file is there, and opens later.
+    Silent,
+    /// The file is gone, or can't be read or decrypted.
+    Lost,
+}
+
+pub fn blob(id: &str) -> Result<Vec<u8>, NoBlob> {
     if !safe(id) {
-        return None;
+        return Err(NoBlob::Lost);
     }
-    let k = key()?;
-    keys::open(&k, &std::fs::read(blobs_dir().join(format!("{id}.blob"))).ok()?)
+    let k = key().ok_or(NoBlob::Silent)?;
+    std::fs::read(blobs_dir().join(format!("{id}.blob"))).ok().and_then(|b| keys::open(&k, &b)).ok_or(NoBlob::Lost)
+}
+
+/// Remembers that a chat has said which of its files can't be opened any more.
+pub fn loss_said(conv: &str, blobs: &[String]) {
+    let Some(mut c) = chat(conv) else { return };
+    for a in c.nodes.iter_mut().flat_map(|n| &mut n.attachments).filter(|a| blobs.contains(&a.blob)) {
+        a.loss_said = true;
+    }
+    save(&c);
 }
 
 pub fn delete_blob(id: &str) {
@@ -453,7 +471,7 @@ fn only_attachments_of_no_chat_are_left_behind() {
         std::fs::write(b.join(n), b"x").unwrap();
     }
     let new = vec!["now".to_string()];
-    let att = Attachment { blob: "sent".into(), name: "a".into(), mime: "text/plain".into(), size: 1, kind: AttachKind::Text };
+    let att = Attachment { blob: "sent".into(), name: "a".into(), mime: "text/plain".into(), size: 1, kind: AttachKind::Text, loss_said: false };
     // (In any message, also one that isn't on the branch that shows.)
     let one = Conversation { id: "one".into(), nodes: vec![Node { attachments: vec![att], ..Default::default() }], ..Default::default() };
     assert!(left_behind(&c, &b, &[], &new).is_empty(), "no chats at all: nothing is certain");

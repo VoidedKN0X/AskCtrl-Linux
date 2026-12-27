@@ -1,4 +1,7 @@
 {
+"{name} can't be opened any more. The message was sent without it.": "Lässt sich nicht mehr öffnen: {name}. Der Rest der Nachricht wurde gesendet.",
+"{name} can't be opened any more, so this message wasn't sent. Add the file again in a new message.": "Lässt sich nicht mehr öffnen: {name}. Deshalb wurde diese Nachricht nicht gesendet. Füge die Datei in einer neuen Nachricht wieder hinzu.",
+"This phone's keyring isn't answering, so the files in this chat can't be opened. They're still there. Try again.": "Der Schlüsselbund dieses Telefons antwortet nicht, daher lassen sich die Dateien in diesem Chat nicht öffnen. Sie sind noch da. Versuche es erneut.",
 "This image can't be opened: it's damaged, or has too many pixels.": "Dieses Bild lässt sich nicht öffnen: Es ist beschädigt oder hat zu viele Pixel.",
 "Your chats can't be opened now": "Deine Chats können gerade nicht geöffnet werden",
 "This phone's keyring isn't answering, and it keeps the key to your chats. Nothing is lost: they come back by themselves when the keyring answers.": "Der Schlüsselbund dieses Telefons antwortet nicht, und er bewahrt den Schlüssel zu deinen Chats auf. Nichts ist verloren: Sie kommen von selbst zurück, sobald er antwortet.",
