@@ -736,6 +736,7 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     let placeholder = gtk::Label::builder().label(t("Ask anything")).xalign(0.0).css_classes(["dim-label"]).can_target(false).margin_start(6).build();
     let ov = gtk::Overlay::new();
     let input_scroll = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(150).child(&input).build();
+    crate::ui::widgets::follows_width(&input);
     ov.set_child(Some(&input_scroll));
     ov.add_overlay(&placeholder);
     ov.set_hexpand(true);
@@ -1089,6 +1090,7 @@ impl Page {
         let tv = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).css_classes(["composer-input"]).top_margin(8).bottom_margin(8).left_margin(8).right_margin(8).build();
         tv.buffer().set_text(&n.text);
         card.append(&gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(260).child(&tv).build());
+        crate::ui::widgets::follows_width(&tv);
         card.append(&gtk::Label::builder().label(t("Sending makes a new branch from here; the old one stays (use the arrows to switch).")).wrap(true).xalign(0.0).css_classes(["caption", "dim-label"]).build());
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         row.set_halign(gtk::Align::End);

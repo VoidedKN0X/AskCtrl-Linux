@@ -347,6 +347,7 @@ pub fn open_about_you(win: &Window) {
     let tv = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).top_margin(12).bottom_margin(12).left_margin(14).right_margin(14).css_classes(["instructions"]).build();
     tv.buffer().set_text(&prefs::load().about_you);
     g.add(&gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).min_content_height(200).max_content_height(420).propagate_natural_height(true).child(&tv).build());
+    crate::ui::widgets::follows_width(&tv);
     body.append(&g.root);
     widgets::saved_while_typing(&tv, &page, |text| {
         prefs::update(|p| p.about_you = text);
