@@ -61,7 +61,12 @@ pub fn tab(win: &Window) -> gtk::Widget {
             hero.append(&gtk::Label::builder().label(format!("{} · {} {} · {} {}", p("{n} answer", "{n} answers", requests as i64, &[]), models::tokens(all.total_in()), t("in"), models::tokens(all.output), t("out"))).xalign(0.0).wrap(true).css_classes(["caption"]).build());
             body.append(&hero);
             if totals.is_empty() {
-                body.append(&widgets::empty("askctrl-chart-symbolic", t("Nothing used yet"), Some(t("Every answer's tokens and cost are counted here, per provider and model."))));
+                let nothing = widgets::empty("askctrl-chart-symbolic", t("Nothing used yet"), Some(t("Every answer's tokens and cost are counted here, per provider and model.")));
+                // (The whole page scrolls: with a scroller of its own, large text ended in the middle of the sentence.)
+                if let Some(sc) = nothing.first_child().and_downcast::<gtk::ScrolledWindow>() {
+                    sc.set_vscrollbar_policy(gtk::PolicyType::Never);
+                }
+                body.append(&nothing);
             }
             for (prov, models_map) in &totals {
                 let mut sum = askcore::chat::Usage::default();

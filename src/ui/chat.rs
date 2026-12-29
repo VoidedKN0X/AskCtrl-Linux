@@ -750,6 +750,8 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
 
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&header);
+    // (On its side with the keyboard open there is no room for both: the message field was below the screen's edge.)
+    crate::ui::room::only_with(win.widget(), &header);
     tv.set_content(Some(&scroller));
     tv.add_bottom_bar(&bottom);
     tv.set_bottom_bar_style(adw::ToolbarStyle::Flat);
