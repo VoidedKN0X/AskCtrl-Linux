@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-29)
+
+**Fixed: the message field stays in sight when the phone is on its side and the keyboard is open.** The search and "About you" do the same, and the PIN page can be scrolled there. A chat's menu can be scrolled to its last line on a low screen, and the page for usage shows its whole text when nothing is counted yet. Tested on a PC with the phone's system, with made-up chats: every page upright and on its side, also in large text, a message of 24 lines, the wrong and the right PIN, and 100 starts in a row. On a Fairphone 6: the update from 1.0.21 with a PIN and a chat from before, new answers, lock and unlock. Not tried: a real API key, a real finger, and turning the phone itself.
+
 ## v1.0.21 (2026-12-28)
 
 **Fixed: the field you type in keeps its size after you turned the phone.** Turned sideways and back, a long question had too little or too much room. The field also stays in sight when the phone is on its side and the keyboard is open. The app lock's PIN is kept more carefully: when the phone's storage is full or its keyring doesn't take a new PIN, AskCtrl says so and your old PIN keeps working, and your PIN, API keys and chats stay when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found in another Ctrl app and never seen in AskCtrl. Tested on a PC with the phone's system and a made-up server: all of this, a full storage, "Forgot PIN?" and 100 starts in a row. On a Fairphone 6: the update from 1.0.20 with a PIN and a chat from before. Not tried: a real API key, a real finger, and turning the phone itself.
