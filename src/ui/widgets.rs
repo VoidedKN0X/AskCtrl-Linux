@@ -560,7 +560,7 @@ pub fn menu_popover(items: Vec<(String, bool, Rc<dyn Fn()>)>) -> gtk::Popover {
         });
         b.append(&btn);
     }
-    pop.set_child(Some(&b));
+    crate::ui::menus::fill(&pop, &b);
     pop
 }
 
