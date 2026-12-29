@@ -118,7 +118,12 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-AskCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+AskCtrl has no server of its own and no analytics. It only talks to:
+
+- **the provider of the chat's model** (Anthropic, OpenAI or the server you added), with your key: the
+  chat, its attachments, the project's instructions and your "About you"
+
+Nothing else is contacted. The links on the You page and the links you tap open in your browser.
 
 ## Security
 
