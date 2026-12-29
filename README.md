@@ -66,7 +66,10 @@ server of your own.
   through fprintd, lock again after 0/1/5/15/60 minutes or at restart, "Forgot PIN?" erases
   everything AskCtrl keeps here, after the phone's password), theme System/Light/Dark/Black, **Colour from wallpaper** (the phone's accent colour, on by
   default), Reduce transparency, settings **backup and restore** (JSON: settings, servers, prices,
-  instructions and projects; never keys or chats), You page, haptics.
+  instructions and projects; never keys or chats), You page.
+- **Short vibrations** when you switch tabs, flip a switch, send a message, change to another version of
+  an answer or type your PIN; a firmer one after a wrong PIN. They follow the phone's own feedback
+  setting (feedbackd): on silent nothing vibrates. The app has no switch of its own for them.
 - `.desktop` actions **New chat**, **Projects**, **Usage**; opens images, PDFs and text files.
 
 ## Install
@@ -109,7 +112,7 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
    connection** (lists the models, costs nothing). Likewise **OpenAI** (`sk-…`).
 3. For a server of your own: **Add a server**, its address with `/v1`
    (`http://127.0.0.1:11434/v1` for Ollama on the phone, `https://openrouter.ai/api/v1` for
-   OpenRouter), and a key only if it needs one.
+   OpenRouter), and a key only if it needs one. Plain `http://` only works for this phone and your home network; an address on the internet needs `https://`.
 4. Optionally pick a **Default model** in Settings (Claude Opus 5.5 is the default), and write
    **About you**.
 
