@@ -17,6 +17,7 @@ pub mod chat;
 pub mod chats;
 pub mod home;
 pub mod cover;
+pub mod links;
 pub mod lock;
 pub mod menus;
 pub mod mdview;

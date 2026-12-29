@@ -28,7 +28,7 @@ fn style(dark: bool) -> md::Style {
     }
 }
 
-/// Opens links in the browser (and tells the app lock it's a short trip).
+/// Opens links in the browser (and tells the app lock it's a short trip). To be called after the label got its text.
 fn link_label(l: &gtk::Label) {
     l.connect_activate_link(|l, uri| {
         crate::ui::lock::expect_return();
@@ -36,6 +36,7 @@ fn link_label(l: &gtk::Label) {
         launcher.launch(l.root().and_downcast_ref::<gtk::Window>(), gtk::gio::Cancellable::NONE, |_| {});
         gtk::glib::Propagation::Stop
     });
+    crate::ui::links::free(l);
 }
 
 fn text_label(markup: &str, classes: &[&str]) -> gtk::Label {
@@ -98,6 +99,7 @@ fn table(head: &[String], align: &[Align], rows: &[Vec<String>], st: &md::Style)
         let l = gtk::Label::builder().xalign(xa(align.get(c).unwrap_or(&Align::Left))).css_classes(["md-th"]).build();
         cell_width(&l, h);
         l.set_markup(&md::inline(h, st));
+        link_label(&l);
         g.attach(&l, c as i32, 0, 1, 1);
     }
     for (r, row) in rows.iter().enumerate() {
