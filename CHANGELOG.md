@@ -4,6 +4,10 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-29)
+
+**Fixed: an answer scrolls when your finger starts on a text with a link in it.** A swipe that began on such a paragraph did nothing before. A tap still opens the link, once; links in the first line of a table now open the same way as the others. Tested on a PC with the phone's system, a finger on its screen and made-up chats: swiping from a link, beside it, in a table and in a block of code, also while the answer is still coming in; tapping a link in a heading, a paragraph, a list and a table; the mouse and the keyboard; every page upright, on its side and in large text; and 100 starts in a row. On a Fairphone 6: the update from 1.0.22 with a PIN and a chat from before, a new answer, opening a link with the pointer, lock and unlock. Not tried: a real API key, and a real finger on the phone.
+
 ## v1.0.22 (2026-12-29)
 
 **Fixed: the message field stays in sight when the phone is on its side and the keyboard is open.** The search and "About you" do the same, and the PIN page can be scrolled there. A chat's menu can be scrolled to its last line on a low screen, and the page for usage shows its whole text when nothing is counted yet. Tested on a PC with the phone's system, with made-up chats: every page upright and on its side, also in large text, a message of 24 lines, the wrong and the right PIN, and 100 starts in a row. On a Fairphone 6: the update from 1.0.21 with a PIN and a chat from before, new answers, lock and unlock. Not tried: a real API key, a real finger, and turning the phone itself.
