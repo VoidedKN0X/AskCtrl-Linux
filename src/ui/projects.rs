@@ -19,7 +19,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         move |_| new_project(&w)
     });
     outer.append(&crate::ui::home::top_row(win, &[add.upcast()]));
-    outer.append(&widgets::tab_title(t("Projects")));
+    outer.append(&widgets::tab_title(win, t("Projects")));
     let body = widgets::column();
     body.set_margin_bottom(widgets::BOTTOM_CLEARANCE);
     outer.append(&widgets::scroll(&body));

@@ -56,8 +56,10 @@ pub fn column() -> gtk::Box {
 }
 
 /// Big tab title ("Movies").
-pub fn tab_title(text: &str) -> gtk::Label {
-    gtk::Label::builder().label(text).xalign(0.0).css_classes(["tab-title"]).ellipsize(gtk::pango::EllipsizeMode::End).build()
+pub fn tab_title(win: &crate::ui::window::Window, text: &str) -> gtk::Label {
+    let l = gtk::Label::builder().label(text).xalign(0.0).css_classes(["tab-title"]).ellipsize(gtk::pango::EllipsizeMode::End).build();
+    crate::ui::room::only_with(win.widget(), &l);
+    l
 }
 
 /// A section label (CtrlLabel): small, in the muted colour.
@@ -570,7 +572,7 @@ pub fn follows_width(view: &gtk::TextView) {
     let (width, view) = (std::cell::Cell::new(0.0), view.downgrade());
     a.connect_page_size_notify(move |a| {
         let before = width.replace(a.page_size());
-        if let (Some(v), true) = (view.upgrade(), before > 0.0 && before != a.page_size()) {
+        if let (Some(v), true) = (view.upgrade(), before != a.page_size()) {
             // (After this layout.)
             v.add_tick_callback(|v, _| {
                 v.queue_resize();

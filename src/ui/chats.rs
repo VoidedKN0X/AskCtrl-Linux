@@ -152,7 +152,7 @@ pub fn chat_row(win: &Window, c: &Conversation, show_project: bool) -> gtk::Widg
 pub fn tab(win: &Window) -> gtk::Widget {
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
     outer.append(&crate::ui::home::top_row(win, &[]));
-    outer.append(&widgets::tab_title(t("Chats")));
+    outer.append(&widgets::tab_title(win, t("Chats")));
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search chats")).margin_start(20).margin_end(20).margin_bottom(8).build();
     SEARCH.with(|s| s.replace(Some(search.clone())));
     outer.append(&search);

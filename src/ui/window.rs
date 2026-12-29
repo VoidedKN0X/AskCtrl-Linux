@@ -42,6 +42,7 @@ impl Window {
             .height_request(140)
             .build();
         crate::ui::cover::install(&win, &toasts);
+        crate::ui::calm::dialogs(&win);
         crate::ui::widgets::watch_press(&win);
         win.connect_close_request(|w| {
             crate::ui::lock::on_background();

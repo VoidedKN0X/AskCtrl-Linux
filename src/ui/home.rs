@@ -90,6 +90,8 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
+    // (Each tab as high as it needs to be, not as the highest of them.)
+    stack.set_vhomogeneous(false);
     let tabs: [(&str, &str, &str); 3] = [("chats", t("Chats"), "askctrl-chat-symbolic"), ("projects", t("Projects"), "folder-symbolic"), ("usage", t("Usage"), "askctrl-chart-symbolic")];
     for (name, title, icon) in tabs {
         let content = match name {
@@ -110,6 +112,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     // ASKCTRL_TEST_FRAMES=<s> (test builds): measures scrolling under the bar.
     #[cfg(feature = "testhooks")]
     crate::ui::frametest::schedule(&stack, "ASKCTRL_TEST_FRAMES");
@@ -124,6 +127,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     fab.set_margin_end(20);
     fab.set_margin_bottom(88);
     overlay.add_overlay(&fab);
+    crate::ui::room::bar(win.widget(), &fab);
     {
         let fab = fab.clone();
         stack.connect_visible_child_name_notify(move |s| fab.set_visible(s.visible_child_name().as_deref() == Some("chats")));

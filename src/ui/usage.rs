@@ -26,7 +26,7 @@ fn stat(value: &str, label: &str) -> gtk::Box {
 pub fn tab(win: &Window) -> gtk::Widget {
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
     outer.append(&crate::ui::home::top_row(win, &[]));
-    outer.append(&widgets::tab_title(t("Usage")));
+    outer.append(&widgets::tab_title(win, t("Usage")));
     let month_only = Rc::new(RefCell::new(true));
     let chips_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     outer.append(&chips_box);
