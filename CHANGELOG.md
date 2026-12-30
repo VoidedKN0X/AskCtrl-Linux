@@ -4,6 +4,18 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-30)
+
+**Fixed: attaching a file in German at the largest text.** With the phone's text at its largest, the menu under the plus button didn't open in German, so no file could be attached. Now it opens. In another menu the beginning of a long line was off the screen; it's whole now.
+
+**Large text:** the hints in empty fields get smaller instead of being cut off, a chat's name takes up to three lines in the list, the model's name fits beside the chat's title, and the instructions of a project have more room. Some hints are shorter, with their explanation in the line under the field.
+
+**Phone on its side:** the "New chat" button no longer covers the first chat.
+
+**Also:** a long chat title goes on in a second line, and the pages speak of the phone's keyring without naming a program.
+
+Tested on a Fairphone 6: updating over 1.0.25 with an app PIN, a wrong and a right PIN, five starts from the lock page, and large text. The rest was seen in the same system on a PC, with a made-up server; the start was repeated 200 times there. Turning the phone itself and a finger on the screen were not tried.
+
 ## v1.0.25 (2026-12-30)
 
 **Fixed: a keyring that answers late.** If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and AskCtrl opens by itself as soon as the password is given. Before, it gave up and you had to type the PIN again.

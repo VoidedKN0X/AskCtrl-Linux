@@ -94,6 +94,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.26" date="2026-12-30">
+      <description>
+        <p>With the phone's text at its largest, the menu under the plus button didn't open in German, so no file could be attached. Now it opens. In another menu the beginning of a long line was off the screen; it's whole now.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/AskCtrl-Linux/releases/tag/v1.0.26</url>
+    </release>
     <release version="1.0.25" date="2026-12-30">
       <description>
         <p>If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and AskCtrl opens by itself as soon as the password is given. Before, it gave up and you had to type the PIN again.</p>
