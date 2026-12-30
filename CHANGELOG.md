@@ -4,6 +4,14 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2026-12-30)
+
+**Fixed: a keyring that answers late.** If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and AskCtrl opens by itself as soon as the password is given. Before, it gave up and you had to type the PIN again.
+
+**Long titles:** a chat's title in the list goes on in a second line instead of being cut. At very large text, with the phone on its side, more of the model's name is shown beside the title of a chat.
+
+Tested on a Fairphone 6: updating over 1.0.24 with an app PIN, a wrong and a right PIN, five starts from the lock page, and large text. The rest was seen in the same system on a PC, with a made-up server; the start was repeated 200 times there. Turning the phone itself and a finger on the screen were not tried.
+
 ## v1.0.24 (2026-12-30)
 
 On the app lock's page a wrong PIN is now always told in sight, also with the phone on its side and the page scrolled down. During the wait after five wrong tries the page stays where you scrolled it, so "Forgot PIN?" can be reached. When "Forgot PIN?" isn't confirmed, the page says that nothing was deleted.
