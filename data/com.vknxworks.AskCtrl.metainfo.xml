@@ -94,6 +94,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.24" date="2026-12-30">
+      <url type="details">https://github.com/VoidedKN0X/AskCtrl-Linux/releases/tag/v1.0.24</url>
+    </release>
     <release version="1.0.23" date="2026-12-29">
       <description>
         <p>A swipe that began on such a paragraph did nothing before. A tap still opens the link, once; links in the first line of a table now open the same way as the others. Tested on a PC with the phone's system, a finger on its screen and made-up chats: swiping from a link, beside it, in a table and in a block of code, also while the answer is still coming in; tapping a link in a heading, a paragraph, a list and a table; the mouse and the keyboard; every page upright, on its side and in large text; and 100 starts in a row. On a Fairphone 6: the update from 1.0.22 with a PIN and a chat from before, a new answer, opening a link with the pointer, lock and unlock. Not tried: a real API key, and a real finger on the phone.</p>

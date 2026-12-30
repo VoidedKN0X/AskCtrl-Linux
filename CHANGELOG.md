@@ -4,6 +4,16 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-30)
+
+On the app lock's page a wrong PIN is now always told in sight, also with the phone on its side and the page scrolled down. During the wait after five wrong tries the page stays where you scrolled it, so "Forgot PIN?" can be reached. When "Forgot PIN?" isn't confirmed, the page says that nothing was deleted.
+
+At large text the title of a chat takes two lines beside the name of its model, and long page titles go on in a second or third line instead of being cut. In German your device is called "Smartphone" everywhere.
+
+JPEG XL pictures are now refused whatever the file is called: a damaged one could keep the system's picture reader busy for ever.
+
+Tested on a Fairphone 6: updating over 1.0.23 with a saved chat and an app PIN, unlocking by touch and with typed digits, and a new answer from a made-up server. The rest was seen in the same system on a PC. Turning the phone itself and a finger on the screen were not tried.
+
 ## v1.0.23 (2026-12-29)
 
 **Fixed: an answer scrolls when your finger starts on a text with a link in it.** A swipe that began on such a paragraph did nothing before. A tap still opens the link, once; links in the first line of a table now open the same way as the others. Tested on a PC with the phone's system, a finger on its screen and made-up chats: swiping from a link, beside it, in a table and in a block of code, also while the answer is still coming in; tapping a link in a heading, a paragraph, a list and a table; the mouse and the keyboard; every page upright, on its side and in large text; and 100 starts in a row. On a Fairphone 6: the update from 1.0.22 with a PIN and a chat from before, a new answer, opening a link with the pointer, lock and unlock. Not tried: a real API key, and a real finger on the phone.
