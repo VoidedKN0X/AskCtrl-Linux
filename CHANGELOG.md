@@ -4,6 +4,14 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2026-12-30)
+
+**Fixed: "Try again" under an answer** asks the keyring for its password once more, also when you had closed the question before. It used to fail again without asking.
+
+**Fixed: the app no longer stands still** for up to 15 seconds when you open a chat while the keyring is locked: your API keys are read at the start, together with your chats.
+
+Tested on a Fairphone 6 (postmarketOS with Phosh): updating over 1.0.26 with an app PIN set, a wrong and the right PIN, five starts from the lock page, and large text. On a PC with the same system: 200 starts, 100 of them locked, and the keyring services gnome-keyring and oo7. The 15 second standstill was seen on that PC, and it is gone there. The closed question followed by "Try again" was played with a build of the same code without the early reading of the API keys, once with the password typed only after 25 seconds. Not tried: turning the phone itself, and a real finger on the screen.
+
 ## v1.0.26 (2026-12-30)
 
 **Fixed: attaching a file in German at the largest text.** With the phone's text at its largest, the menu under the plus button didn't open in German, so no file could be attached. Now it opens. In another menu the beginning of a long line was off the screen; it's whole now.
