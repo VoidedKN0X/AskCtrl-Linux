@@ -4,6 +4,12 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.28 (2026-12-30)
+
+**Fixed: "Forgot PIN?" asks the keyring first.** When the keyring's password question was closed or not answered, your chats and keys could already be deleted although the app lock stayed on. Now nothing is erased until the keyring is open.
+
+Tested on a Fairphone 6: updating over 1.0.27 with an app PIN, a wrong and a right PIN, and five starts from the lock page. "Forgot PIN?" with the keyring's question closed, unanswered and answered late was tested on a PC with the phone's system. Not tried: turning the phone itself and a real finger on the screen.
+
 ## v1.0.27 (2026-12-30)
 
 **Fixed: "Try again" under an answer** asks the keyring for its password once more, also when you had closed the question before. It used to fail again without asking.
