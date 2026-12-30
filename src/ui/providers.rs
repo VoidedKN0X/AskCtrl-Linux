@@ -38,7 +38,7 @@ pub fn open(win: &Window) {
             intro.set_margin_end(20);
             intro.set_margin_bottom(6);
             body.append(&intro);
-            let g = Group::new(Some(t("API keys"))).with_footer(t("Keys are kept in the phone's keyring (gnome-keyring), never in a file, and only sent to their own provider."));
+            let g = Group::new(Some(t("API keys"))).with_footer(t("Keys are kept in the phone's keyring, never in a file, and only sent to their own provider."));
             for (id, name, icon) in [(providers::ANTHROPIC, "Anthropic (Claude)", "askctrl-sparkle-symbolic"), (providers::OPENAI, "OpenAI", "askctrl-sparkle-symbolic")] {
                 let w2 = w.clone();
                 g.add(&widgets::nav_row(name, Some(&status(id, Kind::Anthropic)), Some(icon), move || open_provider(&w2, id)));
@@ -143,6 +143,7 @@ pub fn open_provider(win: &Window, id: &str) {
     // The key.
     let g = Group::new(Some(t("API key")));
     let entry = adw::PasswordEntryRow::builder().title(if keys::has_secret(id) { t("Replace the saved key") } else { t("Paste your API key") }).show_apply_button(true).build();
+    crate::ui::hint::fits(&entry);
     entry.add_prefix(&widgets::row_tile("dialog-password-symbolic"));
     g.add(&entry);
     let state = widgets::row(&status(id, prov.kind), None, Some("object-select-symbolic"));
@@ -241,6 +242,7 @@ pub fn open_provider(win: &Window, id: &str) {
     // Where it is.
     let g = Group::new(Some(t("Server")));
     let url_row = adw::EntryRow::builder().title(t("Address")).text(&prov.base_url).show_apply_button(true).input_purpose(gtk::InputPurpose::Url).build();
+    crate::ui::hint::fits(&url_row);
     url_row.add_prefix(&widgets::row_tile("network-server-symbolic"));
     // Says why an address isn't used: the one just typed, or one saved earlier.
     let why = gtk::Label::builder().wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).margin_top(12).margin_bottom(12).margin_start(14).margin_end(14).css_classes(["error-text"]).build();
@@ -294,6 +296,7 @@ pub fn open_provider(win: &Window, id: &str) {
         }));
     } else {
         let name_row = adw::EntryRow::builder().title(t("Name")).text(&prov.name).show_apply_button(true).build();
+        crate::ui::hint::fits(&name_row);
         name_row.add_prefix(&widgets::row_tile("document-edit-symbolic"));
         let (w, id_n, page2) = (win.clone(), id.to_string(), page.clone());
         name_row.connect_apply(move |e| {
@@ -312,7 +315,9 @@ pub fn open_provider(win: &Window, id: &str) {
             }
         });
         g.add(&name_row);
-        let models_row = adw::EntryRow::builder().title(t("Models (comma-separated, optional)")).text(prefs::load().endpoints.iter().find(|e| e.id == id).map(|e| e.models.join(", ")).unwrap_or_default()).show_apply_button(true).build();
+        let models_row = adw::EntryRow::builder().title(t("Models (optional)")).text(prefs::load().endpoints.iter().find(|e| e.id == id).map(|e| e.models.join(", ")).unwrap_or_default()).show_apply_button(true).build();
+        crate::ui::hint::fits(&models_row);
+        models_row.upcast_ref::<gtk::Widget>().update_property(&[gtk::accessible::Property::Label(t("Models (comma-separated, optional)"))]);
         models_row.add_prefix(&widgets::row_tile("askctrl-sparkle-symbolic"));
         let (w, id2) = (win.clone(), id.to_string());
         models_row.connect_apply(move |e| {
@@ -327,7 +332,7 @@ pub fn open_provider(win: &Window, id: &str) {
             }
         });
         g.add(&models_row);
-        g.set_footer(Some(t("The server's own model list is fetched too (Test the connection).")));
+        g.set_footer(Some(&format!("{} {}", t("Several models: separated by commas."), t("The server's own model list is fetched too (Test the connection)."))));
     }
     body.append(&g.root);
 

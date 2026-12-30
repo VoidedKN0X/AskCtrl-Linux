@@ -359,6 +359,7 @@ pub fn prompt(win: &Window, title: &str, body: Option<&str>, initial: &str, plac
 pub fn prompt_again(win: &Window, title: &str, body: Option<&str>, initial: &str, why: Option<&str>, placeholder: &str, confirm_label: &str, purpose: gtk::InputPurpose, on: impl Fn(String) + 'static) {
     let d = adw::AlertDialog::new(Some(title), body);
     let e = gtk::Entry::builder().text(initial).placeholder_text(placeholder).input_purpose(purpose).activates_default(true).build();
+    crate::ui::hint::fits(&e);
     e.update_property(&[gtk::accessible::Property::Label(title)]);
     match why {
         None => d.set_extra_child(Some(&e)),
@@ -544,9 +545,10 @@ pub fn square_button(icon: &str, tooltip: &str, on: impl Fn(&gtk::Button) + 'sta
 pub fn secondary(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["secondary"]).build();
     match icon {
-        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).can_shrink(true).build())),
+        Some(i) => b.set_child(Some(&adw::ButtonContent::builder().label(label).icon_name(i).build())),
         None => b.set_label(label),
     }
+    crate::ui::fit::button(&b);
     b.connect_clicked(on);
     b
 }
@@ -659,7 +661,26 @@ pub fn menu_popover(items: Vec<(String, bool, Rc<dyn Fn()>)>) -> gtk::Popover {
         b.append(&btn);
     }
     crate::ui::menus::fill(&pop, &b);
+    pop.connect_map(move |p| lines_fit(&b, p.root().map_or(0, |r| r.width())));
     pop
+}
+
+/// Smaller letters for the lines of a menu that would be wider than the window (large text): their beginning was off the screen.
+fn lines_fit(b: &gtk::Box, width: i32) {
+    let mut c = b.first_child();
+    while let Some(x) = c {
+        if let Some(l) = x.first_child().and_downcast::<gtk::Label>() {
+            l.set_attributes(None);
+            // (The menu's own edges and the button's.)
+            let (wide, room) = (l.measure(gtk::Orientation::Horizontal, -1).1, width - 72);
+            if width > 0 && wide > room {
+                let small = gtk::pango::AttrList::new();
+                small.insert(gtk::pango::AttrFloat::new_scale(f64::max(room as f64 / wide as f64, 0.55)));
+                l.set_attributes(Some(&small));
+            }
+        }
+        c = x.next_sibling();
+    }
 }
 
 /// A text view knows how tall its text is only once it has its width, and what it stands in doesn't ask again: after the

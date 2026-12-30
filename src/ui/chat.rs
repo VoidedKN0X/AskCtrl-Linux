@@ -704,15 +704,21 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     back.set_margin_end(4);
     header.append(&back);
     let title = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
-    // (At large text there is hardly room for a word beside the model: it goes on in a second line there.)
-    if crate::ui::widgets::large_text() {
-        crate::ui::widgets::two_lines(&title);
-    }
+    // (There is little room beside the model: it goes on in a second line.)
+    crate::ui::widgets::two_lines(&title);
     let title_btn = gtk::Button::builder().child(&super::title_slot::Slot::around(&title)).css_classes(["flat", "title-button"]).valign(gtk::Align::Center).hexpand(true).tooltip_text(t("Rename")).build();
     header.append(&title_btn);
     let model_label = gtk::Label::builder().ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(12).build();
     // (Upright at large text there is hardly room for the title beside it; on its side there is.)
-    super::fit::when_sized(&model_label, |l, width| l.set_max_width_chars(if crate::ui::widgets::large_text() && width < 600 { 5 } else { 12 }));
+    super::fit::when_sized(&model_label, |l, width| {
+        let little = crate::ui::widgets::large_text() && width < 600;
+        l.set_max_width_chars(if little { 6 } else { 12 });
+        let small = gtk::pango::AttrList::new();
+        if little {
+            small.insert(gtk::pango::AttrFloat::new_scale(0.65));
+        }
+        l.set_attributes(Some(&small));
+    });
     let mb = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     mb.append(&model_label);
     mb.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
@@ -749,6 +755,22 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     crate::ui::widgets::follows_width(&input);
     ov.set_child(Some(&input_scroll));
     ov.add_overlay(&placeholder);
+    // (French at large text: it went on behind the send button. Once the row is laid out.)
+    super::fit::when_sized(&placeholder, |l, _| {
+        l.add_tick_callback(|l, _| match l.parent().map_or(0, |p| p.width()) {
+            0 => glib::ControlFlow::Continue,
+            room => {
+                l.set_attributes(None);
+                let wide = l.measure(gtk::Orientation::Horizontal, -1).1;
+                if wide > room {
+                    let small = gtk::pango::AttrList::new();
+                    small.insert(gtk::pango::AttrFloat::new_scale(f64::max((room - 8) as f64 / wide as f64, 0.55)));
+                    l.set_attributes(Some(&small));
+                }
+                glib::ControlFlow::Break
+            }
+        });
+    });
     ov.set_hexpand(true);
     row.append(&ov);
     let send_btn = gtk::Button::builder().icon_name("askctrl-send-symbolic").tooltip_text(t("Send")).css_classes(["circular", "send-button"]).valign(gtk::Align::End).build();
@@ -1567,7 +1589,8 @@ impl Page {
         let names = gtk::Box::new(gtk::Orientation::Vertical, 0);
         names.set_hexpand(true);
         names.append(&gtk::Label::builder().label(t("Web search")).xalign(0.0).build());
-        names.append(&gtk::Label::builder().label(t("Claude and OpenAI search the web when it helps")).xalign(0.0).wrap(true).max_width_chars(24).css_classes(["caption", "dim-label"]).build());
+        // (A menu that would be wider than the window doesn't open at all: large text.)
+        names.append(&gtk::Label::builder().label(t("Claude and OpenAI search the web when it helps")).xalign(0.0).wrap(true).max_width_chars(if widgets::large_text() { 14 } else { 24 }).css_classes(["caption", "dim-label"]).build());
         row.append(&names);
         row.append(&self.web_toggle);
         b.append(&row);

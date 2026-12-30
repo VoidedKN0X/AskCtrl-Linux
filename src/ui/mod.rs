@@ -26,6 +26,7 @@ pub mod projects;
 pub mod providers;
 pub mod settings;
 pub mod usage;
+pub mod hint;
 pub mod widgets;
 pub mod window;
 pub mod you;

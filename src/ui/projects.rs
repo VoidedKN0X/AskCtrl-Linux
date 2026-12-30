@@ -106,7 +106,7 @@ pub fn open(win: &Window, id: &str) {
     let g = Group::new(Some(t("Instructions"))).with_footer(t("Sent to the model at the start of every chat in this project, before your own \"About you\". Changes apply to new answers."));
     let tv = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).top_margin(12).bottom_margin(12).left_margin(14).right_margin(14).css_classes(["instructions"]).build();
     tv.buffer().set_text(&pr.instructions);
-    let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).min_content_height(140).max_content_height(320).propagate_natural_height(true).child(&tv).build();
+    let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).min_content_height(if widgets::large_text() { 260 } else { 140 }).max_content_height(320).propagate_natural_height(true).child(&tv).build();
     crate::ui::widgets::follows_width(&tv);
     g.add(&sc);
     body.append(&g.root);

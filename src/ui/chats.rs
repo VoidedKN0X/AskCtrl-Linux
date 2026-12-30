@@ -125,7 +125,7 @@ pub fn chat_row(win: &Window, c: &Conversation, show_project: bool) -> gtk::Widg
         top.append(&s);
     }
     let title = c.shown_title();
-    top.append(&gtk::Label::builder().label(if title.is_empty() { t("New chat").to_string() } else { title }).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["chat-title"]).build());
+    top.append(&gtk::Label::builder().label(if title.is_empty() { t("New chat").to_string() } else { title }).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(if widgets::large_text() { 3 } else { 2 }).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["chat-title"]).build());
     top.append(&gtk::Label::builder().label(when(c.updated)).css_classes(["caption", "dim-label", "numeric"]).build());
     inner.append(&top);
     let snippet = c.snippet();
@@ -154,6 +154,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     outer.append(&crate::ui::home::top_row(win, &[]));
     outer.append(&widgets::tab_title(win, t("Chats")));
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search chats")).margin_start(20).margin_end(20).margin_bottom(8).build();
+    crate::ui::hint::fits(&search);
     SEARCH.with(|s| s.replace(Some(search.clone())));
     outer.append(&search);
     let body = widgets::column();

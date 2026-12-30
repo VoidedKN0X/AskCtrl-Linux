@@ -142,9 +142,15 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
     wide.add_setter(&bar, "visible", Some(&false.to_value()));
     wide.add_setter(&h, "visible", Some(&true.to_value()));
+    // On a phone on its side "New chat" would cover the first row: with room beside the bar it stands next to it, down at the edge.
+    let beside = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 780.0, adw::LengthUnit::Px));
+    beside.add_setter(&fab, "margin-bottom", Some(&20.to_value()));
+    wide.add_setter(&fab, "margin-bottom", Some(&20.to_value()));
     let top = adw::ViewSwitcher::builder().stack(&stack).policy(adw::ViewSwitcherPolicy::Wide).build();
     h.set_title_widget(Some(&top));
     h.set_show_title(true);
+    // (The last one that holds counts.)
+    win.widget().add_breakpoint(beside);
     win.widget().add_breakpoint(wide);
     adw::NavigationPage::builder().title("AskCtrl").tag("home").child(&tv).build()
 }
