@@ -125,7 +125,7 @@ pub fn chat_row(win: &Window, c: &Conversation, show_project: bool) -> gtk::Widg
         top.append(&s);
     }
     let title = c.shown_title();
-    top.append(&gtk::Label::builder().label(if title.is_empty() { t("New chat").to_string() } else { title }).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["chat-title"]).build());
+    top.append(&gtk::Label::builder().label(if title.is_empty() { t("New chat").to_string() } else { title }).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["chat-title"]).build());
     top.append(&gtk::Label::builder().label(when(c.updated)).css_classes(["caption", "dim-label", "numeric"]).build());
     inner.append(&top);
     let snippet = c.snippet();
@@ -138,7 +138,7 @@ pub fn chat_row(win: &Window, c: &Conversation, show_project: bool) -> gtk::Widg
             meta = format!("{meta} · {}", p.name);
         }
     }
-    inner.append(&gtk::Label::builder().label(meta).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "accent-text"]).build());
+    inner.append(&gtk::Label::builder().label(meta).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["caption", "accent-text"]).build());
     let id = c.id.clone();
     let w = win.clone();
     let btn = widgets::row_button(&inner, move || crate::ui::chat::open(&w, &id));

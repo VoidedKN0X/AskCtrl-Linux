@@ -711,9 +711,8 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     let title_btn = gtk::Button::builder().child(&super::title_slot::Slot::around(&title)).css_classes(["flat", "title-button"]).valign(gtk::Align::Center).hexpand(true).tooltip_text(t("Rename")).build();
     header.append(&title_btn);
     let model_label = gtk::Label::builder().ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(12).build();
-    if crate::ui::widgets::large_text() {
-        model_label.set_max_width_chars(5);
-    }
+    // (Upright at large text there is hardly room for the title beside it; on its side there is.)
+    super::fit::when_sized(&model_label, |l, width| l.set_max_width_chars(if crate::ui::widgets::large_text() && width < 600 { 5 } else { 12 }));
     let mb = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     mb.append(&model_label);
     mb.append(&gtk::Image::from_icon_name("pan-down-symbolic"));
