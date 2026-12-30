@@ -1299,10 +1299,26 @@ impl Page {
             err.append(&gtk::Label::builder().label(&n.error).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).build());
             let retry = gtk::Button::builder().label(t("Try again")).halign(gtk::Align::Start).css_classes(["secondary"]).build();
             let (pg, id) = (Rc::downgrade(self), n.id.clone());
-            retry.connect_clicked(move |_| {
-                if let Some(pg) = pg.upgrade() {
-                    pg.regenerate(&id, None);
-                }
+            retry.connect_clicked(move |b| {
+                let Some(prov) = pg.upgrade().map(|pg| pg.conv.borrow().provider.clone()) else { return };
+                b.set_sensitive(false);
+                let (pg, id, b) = (pg.clone(), id.clone(), b.clone());
+                glib::spawn_future_local(async move {
+                    // (The keyring may ask for its password once more, also after a "no": it keeps the API key. Not on the
+                    // window's thread, which would stand still until it is typed.)
+                    let _ = rt::run(async move {
+                        let look = move || {
+                            crate::data::guard::ask_again();
+                            providers::ready(&prov)
+                        };
+                        tokio::task::spawn_blocking(look).await.unwrap_or(false)
+                    })
+                    .await;
+                    b.set_sensitive(true);
+                    if let Some(pg) = pg.upgrade() {
+                        pg.regenerate(&id, None);
+                    }
+                });
             });
             err.append(&retry);
             col.append(&err);

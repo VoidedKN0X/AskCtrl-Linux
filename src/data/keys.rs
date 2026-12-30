@@ -33,10 +33,9 @@ pub fn secret(name: &str) -> Result<Option<String>, ()> {
         return Err(());
     }
     let v = ask("api-key", Some(name), Secret::Get, patience())?.and_then(|b| String::from_utf8(b).ok()).filter(|s| !s.is_empty());
-    if let Ok(mut c) = SECRETS.lock() {
-        c.get_or_insert_with(HashMap::new).insert(name.to_string(), v.clone());
-    }
-    Ok(v)
+    // (One saved or removed while this was read stays as it is now.)
+    let Ok(mut c) = SECRETS.lock() else { return Ok(v) };
+    Ok(c.get_or_insert_with(HashMap::new).entry(name.to_string()).or_insert(v).clone())
 }
 
 /// Stores (or with an empty value removes) the API key of provider `name`. False when the keyring
@@ -104,6 +103,11 @@ pub fn start(later: impl FnOnce() + Send + 'static) {
         // (Nobody waits any more after two seconds: the receiver is gone.)
         if tx.send(()).is_err() {
             gtk::glib::MainContext::default().invoke(later);
+        }
+        // The API keys too, while the keyring is open: looked up only when a chat opens, the window stood still for up to
+        // 15 seconds if the keyring had been shut meanwhile and asked for its password.
+        for p in super::providers::all() {
+            let _ = secret(&p.id);
         }
     });
     let _ = rx.recv_timeout(Duration::from_secs(2));
