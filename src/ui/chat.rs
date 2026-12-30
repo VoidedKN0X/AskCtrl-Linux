@@ -380,6 +380,10 @@ pub fn attach_file(path: &std::path::Path) -> Result<Attachment, String> {
         b.truncate(n);
         b
     };
+    // (Whatever it is called: the system's reader for these can get stuck for ever.)
+    if crate::picsize::jpeg_xl(&head) {
+        return Err(t("This image type isn't supported. Use JPEG, PNG, GIF or WebP.").into());
+    }
     let (ctype, _) = gio::content_type_guess(Some(path), Some(&head[..]));
     let mime = gio::content_type_get_mime_type(&ctype).map(|m| m.to_string()).unwrap_or_else(|| "application/octet-stream".into());
     let (kind, mime, bytes) = if ["image/png", "image/jpeg", "image/gif", "image/webp"].contains(&mime.as_str()) {
@@ -700,9 +704,16 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     back.set_margin_end(4);
     header.append(&back);
     let title = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).build();
-    let title_btn = gtk::Button::builder().child(&title).css_classes(["flat", "title-button"]).valign(gtk::Align::Center).hexpand(true).tooltip_text(t("Rename")).build();
+    // (At large text there is hardly room for a word beside the model: it goes on in a second line there.)
+    if crate::ui::widgets::large_text() {
+        crate::ui::widgets::two_lines(&title);
+    }
+    let title_btn = gtk::Button::builder().child(&super::title_slot::Slot::around(&title)).css_classes(["flat", "title-button"]).valign(gtk::Align::Center).hexpand(true).tooltip_text(t("Rename")).build();
     header.append(&title_btn);
     let model_label = gtk::Label::builder().ellipsize(gtk::pango::EllipsizeMode::End).max_width_chars(12).build();
+    if crate::ui::widgets::large_text() {
+        model_label.set_max_width_chars(5);
+    }
     let mb = gtk::Box::new(gtk::Orientation::Horizontal, 4);
     mb.append(&model_label);
     mb.append(&gtk::Image::from_icon_name("pan-down-symbolic"));

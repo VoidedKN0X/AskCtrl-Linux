@@ -4,6 +4,7 @@ pub mod calm;
 pub mod inview;
 pub mod room;
 pub mod fit;
+mod title_slot;
 pub mod unreadable;
 #[allow(dead_code)]
 pub mod blurbar;
