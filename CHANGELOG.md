@@ -4,6 +4,12 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.30 (2026-12-31)
+
+**Screen readers no longer end the app.** When a page with a link in an answer was closed while a screen reader was on, AskCtrl could end by itself a moment later: GTK entered such a link twice, and the second entry pointed nowhere once the page was gone. It is entered once now. Nothing changes when no screen reader is used.
+
+Seen on a PC with the phone's system and a made-up AI server, with a test program that reads the pages the way a screen reader does: 1.0.29 ended at the second page, this version went through 34 pages. There too: every page in German and French on a screen of 360 points, and the pages at rest. On a Fairphone 6: the update from 1.0.29 with a PIN, a wrong and the right PIN, five starts. Not tried: a real screen reader on the phone, a real server, and a reader whose very first question to the app is what's under the finger, on a link; that may still go wrong.
+
 ## v1.0.29 (2026-12-31)
 
 **Fixed: Settings after a restore.** After restoring a backup, the page went on showing the old choices until it was opened again; now it shows the restored ones at once.
