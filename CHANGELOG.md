@@ -4,6 +4,14 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.29 (2026-12-31)
+
+**Fixed: Settings after a restore.** After restoring a backup, the page went on showing the old choices until it was opened again; now it shows the restored ones at once.
+
+**Fixed: a rare crash.** AskCtrl could, rarely, close by itself while a window to save a file closed.
+
+Checked on a PC with the phone's system and a made-up AI server: a backup saved, cancelled and replaced, and restored, with the page the same as after a restart; every page in German and French on a screen of 360 points; the pages at rest. On a Fairphone 6: updated from the last version with a PIN, a wrong and the right PIN, five starts. Not tried: a file window on the phone itself.
+
 ## v1.0.28 (2026-12-30)
 
 **Fixed: "Forgot PIN?" asks the keyring first.** When the keyring's password question was closed or not answered, your chats and keys could already be deleted although the app lock stayed on. Now nothing is erased until the keyring is open.
