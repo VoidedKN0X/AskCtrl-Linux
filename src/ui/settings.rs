@@ -148,7 +148,7 @@ fn fill(win: &Window, body: &gtk::Box) {
     }));
     body.append(&g.root);
 
-    body.append(&backup_group(win).root);
+    body.append(&backup_group(win, body).root);
 
     let g = Group::new(Some(t("Appearance")));
     let themes = vec![("system".to_string(), t("Follow system").to_string()), ("dark".into(), t("Dark").into()), ("light".into(), t("Light").into()), ("black".into(), t("Pure black").into())];
@@ -250,7 +250,7 @@ fn today_stamp() -> (String, String) {
 
 /// Backup and restore of settings and projects: a JSON file you pick. Never a key, chat or the PIN;
 /// a restore shows what it will replace and asks first.
-fn backup_group(win: &Window) -> Group {
+fn backup_group(win: &Window, body: &gtk::Box) -> Group {
     let g = Group::new(Some(t("Backup and restore"))).with_footer(t("A file with your settings, servers, prices, custom instructions and projects. Never an API key, a chat or your app lock."));
     let w = win.clone();
     g.add(&widgets::button_row(t("Back up to a file"), Some(t("Settings and projects")), Some("document-save-symbolic"), move || {
@@ -273,11 +273,11 @@ fn backup_group(win: &Window) -> Group {
             w2.toast(if crate::data::save_as::write(&path, text.as_bytes()).is_ok() { t("Saved") } else { t("Couldn't write the file") });
         });
     }));
-    let w = win.clone();
+    let (w, b) = (win.clone(), body.downgrade());
     g.add(&widgets::button_row(t("Restore from a file"), Some(t("Replaces your settings and projects, after you confirm")), Some("document-open-symbolic"), move || {
         let fd = gtk::FileDialog::builder().build();
         crate::ui::lock::expect_return();
-        let w2 = w.clone();
+        let (w2, b) = (w.clone(), b.clone());
         fd.open(Some(w.widget()), gtk::gio::Cancellable::NONE, move |r| {
             let Ok(file) = r else { return };
             let Some(path) = file.path() else { return };
@@ -292,7 +292,7 @@ fn backup_group(win: &Window) -> Group {
             match parsed {
                 Err(backup::ImportError::TooNew) => w2.toast(t("This file was made by a newer AskCtrl. Update the app first.")),
                 Err(_) => w2.toast(t("That isn't an AskCtrl backup")),
-                Ok(e) => confirm_restore(&w2, e),
+                Ok(e) => confirm_restore(&w2, b.upgrade(), e),
             }
         });
     }));
@@ -306,7 +306,7 @@ fn projects_silent(win: &Window, title: &str) {
     d.present(Some(win.widget()));
 }
 
-fn confirm_restore(win: &Window, e: backup::SettingsExport) {
+fn confirm_restore(win: &Window, shown: Option<gtk::Box>, e: backup::SettingsExport) {
     if !store::projects_known() {
         projects_silent(win, t("Nothing was restored"));
         return;
@@ -328,6 +328,10 @@ fn confirm_restore(win: &Window, e: backup::SettingsExport) {
         let (p, ok) = prefs::change(|p| backup::apply_settings(p, &e.settings));
         crate::theme::apply(&p.theme);
         crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
+        // (The page showed the old choices until it was opened again.)
+        if let Some(b) = &shown {
+            refill(&w, b);
+        }
         if ok {
             w.toast(t("Restored"));
         }
