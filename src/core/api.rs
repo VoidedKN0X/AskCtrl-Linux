@@ -663,6 +663,8 @@ impl Parser {
 
 pub fn client() -> reqwest::Client {
     reqwest::Client::builder()
+        // (No Referer: after a redirect it would give the full address here to the other server.)
+        .referer(false)
         .user_agent(concat!("AskCtrl/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(20))
         .redirect(reqwest::redirect::Policy::custom(|a| {

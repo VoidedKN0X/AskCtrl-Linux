@@ -784,6 +784,9 @@ fn build(win: &Window, c: Conversation, saved: bool) -> Rc<Page> {
     tv.add_top_bar(&header);
     // (On its side with the keyboard open there is no room for both: the message field was below the screen's edge.)
     crate::ui::room::only_with(win.widget(), &header);
+    // (Nor for the messages and the files as high as a scrollbar: with a file the field and Send lay below it.)
+    crate::ui::room::gives(win.widget(), &scroller);
+    crate::ui::room::gives(win.widget(), &pending_scroll);
     tv.set_content(Some(&scroller));
     tv.add_bottom_bar(&bottom);
     tv.set_bottom_bar_style(adw::ToolbarStyle::Flat);
