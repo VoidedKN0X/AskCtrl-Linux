@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "askctrl"
-version = "1.0.30"
+version = "1.0.31"
 dependencies = [
  "aes-gcm",
  "async-channel",

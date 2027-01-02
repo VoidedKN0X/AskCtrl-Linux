@@ -4,6 +4,17 @@ What changed in each release of AskCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.AskCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.31 (2027-01-02)
+
+**Fixed**
+
+- With the phone on its side, the keyboard open and a file added, the message box stays in the window
+- With the phone on its side and the keyboard open there is only a low strip left for the app. The field you type in now stays in sight there in more cases, also with very large text
+- A file of the app that is read at the very moment it is saved for the first time no longer counts as damaged
+- A newer library for the connection with the phone's keyring, where the app keeps its keys
+
+Tested on a PC with the phone's system and a made-up service: a chat with a picture, found again after a restart, a key saved; 400 starts with and without a PIN. On a Fairphone 6: the update from 1.0.30 with a PIN, the chats kept, a wrong and the right PIN, five starts while locked. Not tried: the real services.
+
 ## v1.0.30 (2026-12-31)
 
 **Screen readers no longer end the app.** When a page with a link in an answer was closed while a screen reader was on, AskCtrl could end by itself a moment later: GTK entered such a link twice, and the second entry pointed nowhere once the page was gone. It is entered once now. Nothing changes when no screen reader is used.
